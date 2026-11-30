@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\LessonResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\AdminStatistics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -17,6 +18,18 @@ class DashboardController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $user = $request->user();
+
+        if ($user->isAdmin()) {
+            $stats = app(AdminStatistics::class);
+
+            return response()->json([
+                'overview' => $stats->overview(),
+                'lessons_by_status' => $stats->lessonsByStatus(),
+                'slots_next_14_days' => $stats->slotsPerDay(14)->map(fn ($d) => [
+                    'date' => $d['date']->toDateString(), 'booked' => $d['booked'], 'open' => $d['open'],
+                ]),
+            ]);
+        }
 
         if ($user->isStudent()) {
             return response()->json([
@@ -45,6 +58,6 @@ class DashboardController extends Controller
     /** GET /api/v1/instructors — list instructors (for filtering available slots). */
     public function instructors(): AnonymousResourceCollection
     {
-        return UserResource::collection(User::instructors()->orderBy('name')->get());
+        return UserResource::collection(User::instructors()->active()->orderBy('name')->get());
     }
 }

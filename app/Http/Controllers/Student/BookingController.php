@@ -30,7 +30,7 @@ class BookingController extends Controller
                 ->withQueryString(),
             'filters' => $filters,
             'types' => LessonType::options(),
-            'instructors' => User::instructors()->orderBy('name')->pluck('name', 'id'),
+            'instructors' => User::instructors()->active()->orderBy('name')->pluck('name', 'id'),
         ]);
     }
 

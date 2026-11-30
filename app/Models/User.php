@@ -44,8 +44,14 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'is_active' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
+
+    protected $attributes = [
+        'is_active' => true,
+    ];
 
     /* ----------------------------------------------------------------- */
     /* Roles */
@@ -59,6 +65,16 @@ class User extends Authenticatable
     public function isInstructor(): bool
     {
         return $this->role === UserRole::Instructor;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
     }
 
     public function hasRole(UserRole|string $role): bool

@@ -19,7 +19,8 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', Rule::enum(UserRole::class)],
+            // Admin is deliberately not allowed here — see UserRole::selfRegistrable().
+            'role' => ['required', Rule::in(UserRole::selfRegistrable())],
             'phone' => ['nullable', 'string', 'max:30'],
             'license_number' => [Rule::requiredIf($this->input('role') === UserRole::Instructor->value), 'nullable', 'string', 'max:50'],
             'password' => ['required', 'confirmed', Password::defaults()],

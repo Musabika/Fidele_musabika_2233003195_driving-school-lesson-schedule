@@ -29,8 +29,17 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
+        if (! Auth::user()->is_active) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'This account has been deactivated. Please contact the driving school office.',
+            ]);
+        }
+
         $request->clearRateLimiter();
         $request->session()->regenerate();
+        Auth::user()->forceFill(['last_login_at' => now()])->saveQuietly();
 
         return redirect()->intended(route('dashboard'));
     }

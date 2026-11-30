@@ -34,7 +34,14 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
+        if (! $user->is_active) {
+            throw ValidationException::withMessages([
+                'email' => 'This account has been deactivated. Please contact the driving school office.',
+            ]);
+        }
+
         $request->clearRateLimiter();
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
 
         return $this->tokenResponse($user, $request->input('device_name', 'api'));
     }

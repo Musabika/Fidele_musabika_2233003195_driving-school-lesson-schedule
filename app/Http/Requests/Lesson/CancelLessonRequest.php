@@ -17,8 +17,8 @@ class CancelLessonRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // Instructors must tell the student why; students may leave it empty.
-            'reason' => [$this->user()->isInstructor() ? 'required' : 'nullable', 'string', 'max:255'],
+            // Instructors and the office must tell the student why; students may leave it empty.
+            'reason' => [$this->user()->isStudent() ? 'nullable' : 'required', 'string', 'max:255'],
         ];
     }
 }

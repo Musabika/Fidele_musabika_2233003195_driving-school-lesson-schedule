@@ -16,9 +16,23 @@
             <span>Drive<b>Schedule</b></span>
         </a>
 
-        <div class="side-label">{{ $user->isInstructor() ? 'Teaching' : 'Learning' }}</div>
+        <div class="side-label">{{ $user->isAdmin() ? 'Administration' : ($user->isInstructor() ? 'Teaching' : 'Learning') }}</div>
         <nav class="side-nav">
-            @if($user->isInstructor())
+            @if($user->isAdmin())
+                <a href="{{ route('admin.dashboard') }}" @class(['active' => request()->routeIs('admin.dashboard')])>
+                    <x-icon name="dashboard" /> Overview
+                </a>
+                <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*') && ! request()->routeIs('admin.users.create')])>
+                    <x-icon name="users" /> Users
+                    @if($navCounts['inactive'])<span class="count" title="Deactivated accounts" style="background:var(--slate)">{{ $navCounts['inactive'] }}</span>@endif
+                </a>
+                <a href="{{ route('admin.users.create') }}" @class(['active' => request()->routeIs('admin.users.create')])>
+                    <x-icon name="user-plus" /> Add user
+                </a>
+                <a href="{{ route('admin.lessons.index') }}" @class(['active' => request()->routeIs('admin.lessons.*')])>
+                    <x-icon name="list" /> All lessons
+                </a>
+            @elseif($user->isInstructor())
                 <a href="{{ route('instructor.dashboard') }}" @class(['active' => request()->routeIs('instructor.dashboard')])>
                     <x-icon name="dashboard" /> Dashboard
                     @if($navCounts['pending'])<span class="count" title="Pending requests">{{ $navCounts['pending'] }}</span>@endif
@@ -57,7 +71,11 @@
         </nav>
 
         <div class="side-promo" style="margin-top:auto">
-            @if($user->isInstructor())
+            @if($user->isAdmin())
+                <strong>Grow the team</strong>
+                <p>Create instructor accounts and keep everyone's details up to date.</p>
+                <a href="{{ route('admin.users.create', ['role' => 'instructor']) }}" class="btn btn-ghost btn-sm"><x-icon name="user-plus" :size="16" /> Add instructor</a>
+            @elseif($user->isInstructor())
                 <strong>Open more slots</strong>
                 <p>Repeat a slot weekly to fill your calendar in seconds.</p>
                 <a href="{{ route('instructor.lessons.create') }}" class="btn btn-ghost btn-sm"><x-icon name="plus" :size="16" /> New slot</a>

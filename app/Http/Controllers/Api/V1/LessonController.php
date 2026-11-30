@@ -28,9 +28,11 @@ class LessonController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $user = $request->user();
-        $query = $user->isInstructor()
-            ? $user->teachingLessons()->with('student')
-            : $user->bookedLessons()->with('instructor');
+        $query = match (true) {
+            $user->isAdmin() => Lesson::query()->with(['instructor', 'student']), // the office sees every lesson
+            $user->isInstructor() => $user->teachingLessons()->with('student'),
+            default => $user->bookedLessons()->with('instructor'),
+        };
 
         $lessons = $query
             ->filter($request->only(['status', 'type', 'date', 'from', 'to']))

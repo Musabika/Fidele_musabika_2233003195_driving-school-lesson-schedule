@@ -94,7 +94,8 @@ class Lesson extends Model
     {
         return $query->where('status', LessonStatus::Available)
             ->whereNull('student_id')
-            ->where('starts_at', '>', now());
+            ->where('starts_at', '>', now())
+            ->whereHas('instructor', fn (Builder $q) => $q->where('is_active', true));
     }
 
     /** Lessons whose time range intersects [$start, $end). */
@@ -133,7 +134,8 @@ class Lesson extends Model
     {
         return $this->status === LessonStatus::Available
             && $this->student_id === null
-            && ! $this->hasStarted();
+            && ! $this->hasStarted()
+            && (bool) $this->instructor?->is_active;
     }
 
     public function studentCanStillCancel(): bool

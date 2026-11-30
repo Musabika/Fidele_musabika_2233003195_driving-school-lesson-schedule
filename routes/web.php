@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Instructor;
@@ -58,5 +59,17 @@ Route::middleware('auth')->group(function () {
         Route::get('lessons', [Student\LessonController::class, 'index'])->name('lessons.index');
         Route::get('lessons/{lesson}', [Student\LessonController::class, 'show'])->name('lessons.show');
         Route::patch('lessons/{lesson}/cancel', [Student\LessonController::class, 'cancel'])->name('lessons.cancel');
+    });
+
+    /* ---------------- Admin area ---------------- */
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('dashboard', Admin\DashboardController::class)->name('dashboard');
+
+        Route::resource('users', Admin\UserController::class);
+        Route::patch('users/{user}/toggle-active', [Admin\UserController::class, 'toggleActive'])->name('users.toggle-active');
+
+        Route::get('lessons', [Admin\LessonController::class, 'index'])->name('lessons.index');
+        Route::get('lessons/{lesson}', [Admin\LessonController::class, 'show'])->name('lessons.show');
+        Route::patch('lessons/{lesson}/cancel', [Admin\LessonController::class, 'cancel'])->name('lessons.cancel');
     });
 });

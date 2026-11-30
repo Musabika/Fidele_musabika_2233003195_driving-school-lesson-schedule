@@ -32,7 +32,8 @@
         <div class="demo-box clay-inset">
             <strong>Demo accounts</strong> (password <code>password</code>)<br>
             Instructor: <code>instructor@school.test</code><br>
-            Student: <code>student@school.test</code>
+            Student: <code>student@school.test</code><br>
+            Admin: <code>admin@school.test</code>
         </div>
     @endif
 @endsection

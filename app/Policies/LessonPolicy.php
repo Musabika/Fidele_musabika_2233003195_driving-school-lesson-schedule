@@ -11,6 +11,10 @@ class LessonPolicy
 {
     public function view(User $user, Lesson $lesson): bool
     {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
         if ($user->isInstructor()) {
             return $lesson->instructor_id === $user->id;
         }
@@ -83,6 +87,13 @@ class LessonPolicy
 
     public function cancel(User $user, Lesson $lesson): Response
     {
+        // The school office can cancel any lesson that has not started yet.
+        if ($user->isAdmin()) {
+            return in_array($lesson->status, [LessonStatus::Available, ...LessonStatus::active()], true) && ! $lesson->hasStarted()
+                ? Response::allow()
+                : Response::deny('This lesson can no longer be cancelled.');
+        }
+
         if ($user->isInstructor()) {
             if (! $this->owns($user, $lesson)) {
                 return Response::denyAsNotFound();

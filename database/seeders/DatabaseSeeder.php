@@ -15,6 +15,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        User::factory()->admin()->create([
+            'name' => 'School Administrator',
+            'email' => 'admin@school.test',
+        ]);
+
         $instructor = User::factory()->instructor()->create([
             'name' => 'Jean Claude Habimana',
             'email' => 'instructor@school.test',

@@ -1,9 +1,10 @@
 # DriveSchedule — Driving School Lesson Scheduling System
 
-A Laravel 12 application for a driving school with two kinds of users:
+A Laravel 12 application for a driving school with three kinds of users:
 
 | Role | What they can do |
 |------|------------------|
+| **Admin** | School overview dashboard (students, instructors, pending requests, revenue, slot utilisation chart, lessons by status, instructor leaderboard, popular lesson types, recent activity); create / edit / deactivate / delete accounts of any role; browse every lesson in the school and cancel any upcoming lesson with a reason. |
 | **Instructor** | Publish lesson slots (single or weekly-repeating), confirm / reject booking requests, cancel lessons with a reason, mark lessons completed with written feedback and a 1-5 skill rating, view their students and each student's progress. |
 | **Student** | Browse open slots (filter by instructor, lesson type, date), book a slot with a note, cancel up to 24 h before, see upcoming lessons, history, instructor feedback and progress stats (lessons done, hours driven, average rating). |
 
@@ -71,6 +72,18 @@ and run `php artisan migrate:fresh --seed`.
 | Instructor | `instructor@school.test` |
 | Instructor | `aline@school.test` |
 | Student | `student@school.test` |
+| Admin | `admin@school.test` |
+
+### Admin accounts
+
+Nobody can sign up as an admin — the public form and `/api/v1/register` only accept `student` or `instructor`.
+Admins are created by another admin (**Users → Add user**) or, on a fresh installation, from the command line:
+
+```powershell
+php artisan app:create-admin
+```
+
+Deactivated accounts keep their lesson history but cannot log in, are signed out on their next request, and their API tokens stop working. A deactivated instructor's open slots are hidden from students. Accounts that already have lessons can only be deactivated, not deleted, and an admin can never deactivate, delete or change the role of their own account.
 
 The seeder creates two weeks of open weekday slots, a few pending requests, and some completed lessons with feedback.
 
@@ -139,9 +152,9 @@ Base URL `http://localhost:8000/api/v1`. Send `Accept: application/json` and, af
 | POST | `/login` | – | `email, password, [device_name]` → token |
 | GET | `/me` | any | current user |
 | POST | `/logout` | any | revoke current token |
-| GET | `/dashboard` | any | role-specific stats |
+| GET | `/dashboard` | any | role-specific stats (school-wide figures for admins) |
 | GET | `/instructors` | any | list instructors |
-| GET | `/lessons` | any | my lessons — filters `status, type, date, from, to, when=upcoming\|past, per_page` |
+| GET | `/lessons` | any | my lessons (every lesson for admins) — filters `status, type, date, from, to, when=upcoming\|past, per_page` |
 | GET | `/lessons/available` | any | bookable slots — filters `type, instructor_id, date, from, to` |
 | GET | `/lessons/{id}` | any | lesson details (if allowed) |
 | POST | `/lessons` | instructor | `type, starts_at, duration_minutes (30/45/60/90/120), location, [vehicle, price, repeat_weeks 0-12]` |
@@ -151,7 +164,7 @@ Base URL `http://localhost:8000/api/v1`. Send `Accept: application/json` and, af
 | POST | `/lessons/{id}/reject` | instructor | reject → slot available again |
 | POST | `/lessons/{id}/complete` | instructor | `feedback, [rating 1-5]` |
 | POST | `/lessons/{id}/book` | student | `[notes]` |
-| POST | `/lessons/{id}/cancel` | both | `reason` (required for instructors) |
+| POST | `/lessons/{id}/cancel` | any | `reason` (required for instructors and admins) |
 
 Lesson types: `theory, beginner, parking, city_driving, highway, night_driving, test_preparation`.
 Each lesson in a response includes a `can` object (`book, cancel, update, confirm, complete`) telling the client which buttons to show.
@@ -172,4 +185,4 @@ Errors: `401` unauthenticated, `403` not allowed (with message), `404` not found
 php artisan test
 ```
 
-38 feature/unit tests cover registration & roles, the instructor workflow, the student booking rules (double-booking, overlaps, 24 h rule, race condition) and the full API flow. They run against an in-memory SQLite database.
+51 feature/unit tests cover registration & roles, the instructor workflow, the student booking rules (double-booking, overlaps, 24 h rule, race condition), the admin area (account management, deactivation on web and API, self-lockout protection) and the full API flow. They run against an in-memory SQLite database.
