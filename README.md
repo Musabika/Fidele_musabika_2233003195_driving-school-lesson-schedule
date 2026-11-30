@@ -1,0 +1,175 @@
+# DriveSchedule — Driving School Lesson Scheduling System
+
+A Laravel 12 application for a driving school with two kinds of users:
+
+| Role | What they can do |
+|------|------------------|
+| **Instructor** | Publish lesson slots (single or weekly-repeating), confirm / reject booking requests, cancel lessons with a reason, mark lessons completed with written feedback and a 1-5 skill rating, view their students and each student's progress. |
+| **Student** | Browse open slots (filter by instructor, lesson type, date), book a slot with a note, cancel up to 24 h before, see upcoming lessons, history, instructor feedback and progress stats (lessons done, hours driven, average rating). |
+
+It ships with **two front doors** that share the same business rules:
+
+* a **web UI** (Blade, session login), and
+* a **REST API** (`/api/v1`, Laravel Sanctum bearer tokens) for any other client (mobile app, SPA, Postman…).
+
+---
+
+## 1. Requirements
+
+* PHP **8.2+** (XAMPP's PHP works: `C:\xampp\php\php.exe`)
+* Composer 2
+* SQLite (default, nothing to install) **or** MySQL/MariaDB (XAMPP)
+
+No Node.js / npm build is required — the stylesheet is plain CSS in `public/css/app.css`.
+
+### User interface
+
+The web UI uses a **claymorphism** design system (soft pastel surfaces, puffy rounded cards, inner + outer shadows), written by hand in `public/css/app.css` with the Nunito font:
+
+* App shell with a sidebar (slides in on mobile) and live badge counters
+* Reusable Blade components in `resources/views/components` — `x-icon` (inline SVG icons), `x-stat`, `x-modal`, `x-field`, `x-avatar`, `x-date-tile`, `x-status`, `x-type-chip`, `x-stars`, `x-empty`
+* Instructor **week calendar** (`/instructor/calendar`), timeline of today's lessons, star-rating input
+* Student progress ring (hours driven vs. `config/driving.php` → `recommended_hours`)
+* Confirmation dialogs (`<dialog>`), auto-dismissing toast notifications, styled error pages (403/404/419/429/500/503)
+* Responsive down to phone width
+
+## 2. Setup
+
+```powershell
+cd app
+composer install
+copy .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
+```
+
+Open <http://localhost:8000>.
+
+> On XAMPP without `php` on your PATH, use `C:\xampp\php\php.exe` instead of `php`.
+> If Composer complains about the zip extension, run it as `php -d extension=zip composer.phar install`.
+
+### Using MySQL instead of SQLite
+
+Create a database `driving_school` in phpMyAdmin, then in `.env`:
+
+```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=driving_school
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+and run `php artisan migrate:fresh --seed`.
+
+### Demo accounts (password: `password`)
+
+| Role | Email |
+|------|-------|
+| Instructor | `instructor@school.test` |
+| Instructor | `aline@school.test` |
+| Student | `student@school.test` |
+
+The seeder creates two weeks of open weekday slots, a few pending requests, and some completed lessons with feedback.
+
+## 3. Lesson lifecycle
+
+```
+             student books                 instructor confirms          instructor completes
+ AVAILABLE ───────────────► PENDING ─────────────────────► CONFIRMED ─────────────────────► COMPLETED
+     ▲                        │                              │            (after start time,
+     │   instructor rejects   │                              │             feedback + rating)
+     ├────────────────────────┘                              │
+     │   student cancels (≥ 24 h before)                     │
+     └───────────────────────────────────────────────────────┘
+ Instructor cancels (with reason) from AVAILABLE / PENDING / CONFIRMED ──► CANCELLED
+```
+
+Business rules enforced on the server:
+
+* An instructor can never have two overlapping slots (also checked for every week of a repeating series).
+* Lessons cannot be created in the past.
+* A slot can only be booked once — the booking runs in a DB transaction with a row lock (`lockForUpdate`) so two students clicking at the same moment cannot both get it.
+* A student cannot hold two overlapping pending/confirmed lessons.
+* Students may cancel only ≥ 24 h before the start (`Lesson::STUDENT_CANCELLATION_HOURS`).
+* Only unbooked, future slots can be edited or deleted.
+* A lesson can be completed only once it has started and was confirmed.
+* Users can only see/act on their own lessons (foreign lessons return 404).
+* The `role` column is not mass-assignable, so it cannot be changed through profile updates.
+
+## 4. Architecture
+
+```
+app/
+├── Actions/RegisterUser.php           registration shared by web + API
+├── Enums/                             UserRole, LessonStatus, LessonType (PHP 8.1 backed enums)
+├── Exceptions/SchedulingException.php domain error → 422 JSON or flash message
+├── Http/
+│   ├── Controllers/
+│   │   ├── Auth/                      web login / register
+│   │   ├── Instructor/                Dashboard, Lesson, Student controllers
+│   │   ├── Student/                   Dashboard, Booking, Lesson controllers
+│   │   ├── Api/V1/                    Auth, Lesson, Dashboard controllers (JSON)
+│   │   └── ProfileController.php
+│   ├── Middleware/EnsureUserHasRole.php   `role:instructor` / `role:student`
+│   ├── Requests/                      Form Request validation + authorization
+│   └── Resources/                     API Resources (LessonResource, UserResource)
+├── Models/                            User, Lesson (scopes: upcoming, bookable, overlapping, filter…)
+├── Policies/LessonPolicy.php          who may view / book / confirm / cancel / complete
+└── Services/LessonService.php         every state transition lives here
+```
+
+Layers: **Route → Middleware (auth + role) → Form Request (validation + policy) → Controller (thin) → LessonService (rules, transactions) → Eloquent model**.
+
+### Database
+
+* `users` — `id, name, email, role, phone, license_number, bio, password, …`
+* `lessons` — `id, instructor_id → users, student_id → users (nullable), type, status, starts_at, ends_at, location, vehicle, price, student_notes, instructor_feedback, rating, booked_at, confirmed_at, completed_at, cancelled_at, cancelled_by → users, cancellation_reason` (indexed on instructor/student/status + `starts_at`)
+* `personal_access_tokens` — Sanctum API tokens
+
+## 5. REST API
+
+Base URL `http://localhost:8000/api/v1`. Send `Accept: application/json` and, after login, `Authorization: Bearer <token>`.
+
+| Method | Endpoint | Role | Description |
+|--------|----------|------|-------------|
+| POST | `/register` | – | `name, email, role, password, password_confirmation, [phone, license_number]` → token |
+| POST | `/login` | – | `email, password, [device_name]` → token |
+| GET | `/me` | any | current user |
+| POST | `/logout` | any | revoke current token |
+| GET | `/dashboard` | any | role-specific stats |
+| GET | `/instructors` | any | list instructors |
+| GET | `/lessons` | any | my lessons — filters `status, type, date, from, to, when=upcoming\|past, per_page` |
+| GET | `/lessons/available` | any | bookable slots — filters `type, instructor_id, date, from, to` |
+| GET | `/lessons/{id}` | any | lesson details (if allowed) |
+| POST | `/lessons` | instructor | `type, starts_at, duration_minutes (30/45/60/90/120), location, [vehicle, price, repeat_weeks 0-12]` |
+| PUT | `/lessons/{id}` | instructor | update an unbooked slot |
+| DELETE | `/lessons/{id}` | instructor | delete an unbooked slot |
+| POST | `/lessons/{id}/confirm` | instructor | confirm a pending booking |
+| POST | `/lessons/{id}/reject` | instructor | reject → slot available again |
+| POST | `/lessons/{id}/complete` | instructor | `feedback, [rating 1-5]` |
+| POST | `/lessons/{id}/book` | student | `[notes]` |
+| POST | `/lessons/{id}/cancel` | both | `reason` (required for instructors) |
+
+Lesson types: `theory, beginner, parking, city_driving, highway, night_driving, test_preparation`.
+Each lesson in a response includes a `can` object (`book, cancel, update, confirm, complete`) telling the client which buttons to show.
+
+Example:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/login -H "Accept: application/json" \
+     -d "email=student@school.test" -d "password=password"
+curl http://localhost:8000/api/v1/lessons/available -H "Accept: application/json" -H "Authorization: Bearer <token>"
+```
+
+Errors: `401` unauthenticated, `403` not allowed (with message), `404` not found / not yours, `422` validation or scheduling conflict (`{"message": "...", "errors": {...}}`).
+
+## 6. Tests
+
+```powershell
+php artisan test
+```
+
+38 feature/unit tests cover registration & roles, the instructor workflow, the student booking rules (double-booking, overlaps, 24 h rule, race condition) and the full API flow. They run against an in-memory SQLite database.

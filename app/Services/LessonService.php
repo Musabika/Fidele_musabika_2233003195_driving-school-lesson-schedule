@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\LessonStatus;
+use App\Exceptions\SchedulingException;
+use App\Models\Lesson;
+use App\Models\User;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * All state transitions of a lesson live here so that the web controllers
+ * and the API controllers share exactly the same business rules.
+ *
+ *   available --book--> pending --confirm--> confirmed --complete--> completed
+ *       ^                  |                     |
+ *       +-----reject-------+                     |
+ *       +-----student cancels (>= 24h before)----+
+ *   any active state --instructor cancels--> cancelled
+ */
+class LessonService
+{
+    /**
+     * Publish one slot, or a weekly series of slots when $repeatWeeks > 0.
+     *
+     * @param  array{type:string, starts_at:string, duration_minutes:int, location:string, vehicle?:string|null, price?:numeric|null, repeat_weeks?:int|null}  $data
+     * @return Collection<int, Lesson>
+     */
+    public function createSlots(User $instructor, array $data): Collection
+    {
+        $start = Carbon::parse($data['starts_at']);
+        $duration = (int) $data['duration_minutes'];
+        $repeat = (int) ($data['repeat_weeks'] ?? 0);
+
+        return DB::transaction(function () use ($instructor, $data, $start, $duration, $repeat) {
+            $created = collect();
+
+            for ($week = 0; $week <= $repeat; $week++) {
+                $slotStart = $start->copy()->addWeeks($week);
+                $slotEnd = $slotStart->copy()->addMinutes($duration);
+
+                $this->ensureInstructorIsFree($instructor, $slotStart, $slotEnd);
+
+                $created->push($instructor->teachingLessons()->create([
+                    'type' => $data['type'],
+                    'starts_at' => $slotStart,
+                    'ends_at' => $slotEnd,
+                    'location' => $data['location'],
+                    'vehicle' => $data['vehicle'] ?? null,
+                    'price' => $data['price'] ?? 0,
+                ]));
+            }
+
+            return $created;
+        });
+    }
+
+    public function updateSlot(Lesson $lesson, array $data): Lesson
+    {
+        $start = Carbon::parse($data['starts_at']);
+        $end = $start->copy()->addMinutes((int) $data['duration_minutes']);
+
+        $this->ensureInstructorIsFree($lesson->instructor, $start, $end, ignoreId: $lesson->id);
+
+        $lesson->update([
+            'type' => $data['type'],
+            'starts_at' => $start,
+            'ends_at' => $end,
+            'location' => $data['location'],
+            'vehicle' => $data['vehicle'] ?? null,
+            'price' => $data['price'] ?? 0,
+        ]);
+
+        return $lesson;
+    }
+
+    /**
+     * Student books an available slot. The row is locked so two students
+     * clicking "Book" at the same moment cannot both get it.
+     */
+    public function book(Lesson $lesson, User $student, ?string $notes = null): Lesson
+    {
+        return DB::transaction(function () use ($lesson, $student, $notes) {
+            /** @var Lesson $fresh */
+            $fresh = Lesson::query()->lockForUpdate()->findOrFail($lesson->id);
+
+            if (! $fresh->isBookable()) {
+                throw new SchedulingException('Sorry, this slot is no longer available.');
+            }
+
+            $clash = $student->bookedLessons()
+                ->status(LessonStatus::active())
+                ->overlapping($fresh->starts_at, $fresh->ends_at)
+                ->exists();
+
+            if ($clash) {
+                throw new SchedulingException('You already have another lesson booked at this time.');
+            }
+
+            $fresh->forceFill([
+                'student_id' => $student->id,
+                'status' => LessonStatus::Pending,
+                'student_notes' => $notes,
+                'booked_at' => now(),
+            ])->save();
+
+            return $fresh;
+        });
+    }
+
+    public function confirm(Lesson $lesson): Lesson
+    {
+        $lesson->forceFill([
+            'status' => LessonStatus::Confirmed,
+            'confirmed_at' => now(),
+        ])->save();
+
+        return $lesson;
+    }
+
+    /** Instructor declines a booking request: the slot becomes available again. */
+    public function reject(Lesson $lesson): Lesson
+    {
+        return $this->releaseSlot($lesson);
+    }
+
+    public function cancel(Lesson $lesson, User $by, ?string $reason = null): Lesson
+    {
+        if ($by->isStudent()) {
+            // The student gives the slot back; the instructor keeps it published.
+            return $this->releaseSlot($lesson);
+        }
+
+        // The instructor withdraws the slot entirely.
+        $lesson->forceFill([
+            'status' => LessonStatus::Cancelled,
+            'cancelled_at' => now(),
+            'cancelled_by' => $by->id,
+            'cancellation_reason' => $reason,
+        ])->save();
+
+        return $lesson;
+    }
+
+    public function complete(Lesson $lesson, string $feedback, ?int $rating): Lesson
+    {
+        $lesson->forceFill([
+            'status' => LessonStatus::Completed,
+            'instructor_feedback' => $feedback,
+            'rating' => $rating,
+            'completed_at' => now(),
+        ])->save();
+
+        return $lesson;
+    }
+
+    /* ----------------------------------------------------------------- */
+
+    private function releaseSlot(Lesson $lesson): Lesson
+    {
+        $lesson->forceFill([
+            'student_id' => null,
+            'status' => LessonStatus::Available,
+            'student_notes' => null,
+            'booked_at' => null,
+            'confirmed_at' => null,
+        ])->save();
+
+        return $lesson;
+    }
+
+    private function ensureInstructorIsFree(User $instructor, CarbonInterface $start, CarbonInterface $end, ?int $ignoreId = null): void
+    {
+        if ($start->isPast()) {
+            throw new SchedulingException('A lesson cannot be scheduled in the past.');
+        }
+
+        $clash = $instructor->teachingLessons()
+            ->where('status', '!=', LessonStatus::Cancelled)
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->overlapping($start, $end)
+            ->first();
+
+        if ($clash) {
+            throw new SchedulingException(sprintf(
+                'This time overlaps with your existing lesson on %s (%s - %s).',
+                $clash->starts_at->format('D d M Y'),
+                $clash->starts_at->format('H:i'),
+                $clash->ends_at->format('H:i'),
+            ));
+        }
+    }
+}

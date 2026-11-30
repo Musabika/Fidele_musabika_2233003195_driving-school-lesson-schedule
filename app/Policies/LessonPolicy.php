@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Policies;
+
+use App\Enums\LessonStatus;
+use App\Models\Lesson;
+use App\Models\User;
+use Illuminate\Auth\Access\Response;
+
+class LessonPolicy
+{
+    public function view(User $user, Lesson $lesson): bool
+    {
+        if ($user->isInstructor()) {
+            return $lesson->instructor_id === $user->id;
+        }
+
+        return $lesson->student_id === $user->id || $lesson->isBookable();
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->isInstructor();
+    }
+
+    public function update(User $user, Lesson $lesson): Response
+    {
+        if (! $this->owns($user, $lesson)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $lesson->status === LessonStatus::Available && ! $lesson->hasStarted()
+            ? Response::allow()
+            : Response::deny('Only future slots that nobody has booked can be edited.');
+    }
+
+    public function delete(User $user, Lesson $lesson): Response
+    {
+        return $this->update($user, $lesson);
+    }
+
+    public function book(User $user, Lesson $lesson): Response
+    {
+        if (! $user->isStudent()) {
+            return Response::deny('Only students can book lessons.');
+        }
+
+        return $lesson->isBookable()
+            ? Response::allow()
+            : Response::deny('Sorry, this slot is no longer available.');
+    }
+
+    public function confirm(User $user, Lesson $lesson): Response
+    {
+        if (! $this->owns($user, $lesson)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $lesson->status === LessonStatus::Pending && ! $lesson->hasStarted()
+            ? Response::allow()
+            : Response::deny('Only pending booking requests can be confirmed or rejected.');
+    }
+
+    public function reject(User $user, Lesson $lesson): Response
+    {
+        return $this->confirm($user, $lesson);
+    }
+
+    public function complete(User $user, Lesson $lesson): Response
+    {
+        if (! $this->owns($user, $lesson)) {
+            return Response::denyAsNotFound();
+        }
+
+        if ($lesson->status !== LessonStatus::Confirmed) {
+            return Response::deny('Only confirmed lessons can be marked as completed.');
+        }
+
+        return $lesson->hasStarted()
+            ? Response::allow()
+            : Response::deny('A lesson can only be completed once it has started.');
+    }
+
+    public function cancel(User $user, Lesson $lesson): Response
+    {
+        if ($user->isInstructor()) {
+            if (! $this->owns($user, $lesson)) {
+                return Response::denyAsNotFound();
+            }
+
+            return in_array($lesson->status, [LessonStatus::Available, ...LessonStatus::active()], true) && ! $lesson->hasStarted()
+                ? Response::allow()
+                : Response::deny('This lesson can no longer be cancelled.');
+        }
+
+        if ($lesson->student_id !== $user->id) {
+            return Response::denyAsNotFound();
+        }
+
+        if (! in_array($lesson->status, LessonStatus::active(), true)) {
+            return Response::deny('This lesson can no longer be cancelled.');
+        }
+
+        return $lesson->studentCanStillCancel()
+            ? Response::allow()
+            : Response::deny('Lessons can only be cancelled at least '.Lesson::STUDENT_CANCELLATION_HOURS.' hours in advance. Please contact your instructor.');
+    }
+
+    private function owns(User $user, Lesson $lesson): bool
+    {
+        return $user->isInstructor() && $lesson->instructor_id === $user->id;
+    }
+}
