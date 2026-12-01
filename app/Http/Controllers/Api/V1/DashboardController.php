@@ -8,6 +8,7 @@ use App\Http\Resources\LessonResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\AdminStatistics;
+use App\Services\ReviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -58,6 +59,33 @@ class DashboardController extends Controller
     /** GET /api/v1/instructors — list instructors (for filtering available slots). */
     public function instructors(): AnonymousResourceCollection
     {
-        return UserResource::collection(User::instructors()->active()->orderBy('name')->get());
+        return UserResource::collection(
+            User::instructors()->active()
+                ->withAvg('receivedReviews', 'rating')
+                ->withCount('receivedReviews')
+                ->orderBy('name')
+                ->get()
+        );
+    }
+
+    /** GET /api/v1/instructors/{instructor}/reviews — rating summary + latest reviews. */
+    public function reviews(User $instructor, ReviewService $reviews): JsonResponse
+    {
+        abort_unless($instructor->isInstructor(), 404);
+
+        $page = $instructor->receivedReviews()->with('student', 'lesson')->latest()->paginate(10);
+
+        return response()->json([
+            'summary' => $reviews->summaryFor($instructor),
+            'data' => collect($page->items())->map(fn ($review) => [
+                'id' => $review->id,
+                'rating' => $review->rating,
+                'comment' => $review->comment,
+                'author' => $review->authorDisplayName(),
+                'lesson_type' => $review->lesson->type->label(),
+                'created_at' => $review->created_at->toIso8601String(),
+            ]),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+        ]);
     }
 }

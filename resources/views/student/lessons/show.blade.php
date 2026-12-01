@@ -91,6 +91,32 @@
             <p class="quote">{{ $lesson->instructor_feedback }}</p>
         </section>
     @endif
+
+    @can('review', $lesson)
+        <section class="card" id="review">
+            <div class="card-head">
+                <h2><span class="blob blob-sm tone-lemon"><x-icon name="star" :size="17" /></span> {{ $lesson->review ? 'Your review of '.$lesson->instructor->name : 'How was your lesson with '.$lesson->instructor->name.'?' }}</h2>
+                @if($lesson->review)<span class="xs muted bold">Posted {{ $lesson->review->created_at->diffForHumans() }}</span>@endif
+            </div>
+            <form method="POST" action="{{ route('student.lessons.review', $lesson) }}" class="form" novalidate>
+                @csrf
+                <div class="field">
+                    <span class="label">Your rating</span>
+                    <div class="rating-input" role="radiogroup" aria-label="Rating">
+                        @for($i = 5; $i >= 1; $i--)
+                            <input type="radio" id="review-{{ $i }}" name="rating" value="{{ $i }}" @checked((int) old('rating', $lesson->review?->rating) === $i)>
+                            <label for="review-{{ $i }}" title="{{ $i }} / 5"><x-icon name="star" :size="30" :stroke="0" style="fill: currentColor" /></label>
+                        @endfor
+                    </div>
+                    @error('rating')<div class="error"><x-icon name="alert" :size="14" /> {{ $message }}</div>@enderror
+                </div>
+                <x-field name="comment" label="Comment" :optional="true" hint="Shown on the instructor's profile with your first name and initial.">
+                    <textarea id="comment" name="comment" maxlength="1000" placeholder="What did you like? What could be better?">{{ old('comment', $lesson->review?->comment) }}</textarea>
+                </x-field>
+                <div><button type="submit" class="btn btn-primary"><x-icon name="check" :size="17" :stroke="3" /> {{ $lesson->review ? 'Update review' : 'Post review' }}</button></div>
+            </form>
+        </section>
+    @endcan
 </div>
 
 @can('cancel', $lesson)

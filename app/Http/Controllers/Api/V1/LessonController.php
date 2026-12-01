@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Lesson\BookLessonRequest;
 use App\Http\Requests\Lesson\CancelLessonRequest;
 use App\Http\Requests\Lesson\CompleteLessonRequest;
+use App\Http\Requests\Lesson\ReviewLessonRequest;
 use App\Http\Requests\Lesson\StoreLessonRequest;
 use App\Http\Requests\Lesson\UpdateLessonRequest;
 use App\Http\Resources\LessonResource;
 use App\Models\Lesson;
 use App\Services\LessonService;
+use App\Services\ReviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -113,5 +115,13 @@ class LessonController extends Controller
         return new LessonResource(
             $this->lessons->complete($lesson, $request->validated('feedback'), $request->validated('rating'))->load('student')
         );
+    }
+
+    /** POST /api/v1/lessons/{lesson}/review — student rates the instructor (create or update). */
+    public function review(ReviewLessonRequest $request, Lesson $lesson, ReviewService $reviews): LessonResource
+    {
+        $reviews->save($lesson, (int) $request->validated('rating'), $request->validated('comment'));
+
+        return new LessonResource($lesson->load('instructor', 'review'));
     }
 }

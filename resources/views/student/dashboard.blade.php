@@ -32,6 +32,14 @@
         </div>
     </section>
 
+    @if($toReview)
+        <div class="callout tone-lemon">
+            <span class="blob tone-lemon"><x-icon name="star" /></span>
+            <div class="grow"><strong>How was your {{ $toReview->type->label() }} lesson with {{ $toReview->instructor->name }}?</strong> Your review helps other students choose.</div>
+            <a href="{{ route('student.lessons.show', $toReview) }}#review" class="btn btn-ghost btn-sm">Leave a review <x-icon name="arrow-right" :size="15" /></a>
+        </div>
+    @endif
+
     <div class="stats">
         <x-stat :value="$progress['completed']" label="Lessons completed" icon="check-circle" tone="mint" />
         <x-stat :value="$progress['hours']" suffix="h" label="Hours behind the wheel" icon="clock" tone="sky" />

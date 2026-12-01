@@ -85,7 +85,10 @@ class UserController extends Controller
                 'completed' => (clone $base)->status(LessonStatus::Completed)->count(),
                 'upcoming' => (clone $base)->status(LessonStatus::active())->where('starts_at', '>', now())->count(),
                 'cancelled' => (clone $base)->status(LessonStatus::Cancelled)->count(),
-                'rating' => (clone $base)->whereNotNull('rating')->avg('rating'),
+                // Instructors: average student review. Students: average skill rating from instructors.
+                'rating' => $user->isInstructor()
+                    ? $user->receivedReviews()->avg('rating')
+                    : (clone $base)->whereNotNull('rating')->avg('rating'),
             ],
         ]);
     }

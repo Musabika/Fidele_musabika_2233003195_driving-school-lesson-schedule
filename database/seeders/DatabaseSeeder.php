@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\LessonStatus;
 use App\Enums\LessonType;
 use App\Models\Lesson;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -56,12 +57,31 @@ class DatabaseSeeder extends Seeder
             [LessonType::Beginner, 3, 3, 'Clutch control improving. Keep practising hill starts.'],
             [LessonType::Parking, 1, 4, 'Reverse parking was excellent; parallel parking needs work.'],
         ];
+        $ericLessons = [];
         foreach ($history as [$type, $daysAgo, $rating, $feedback]) {
             $lesson = Lesson::factory()->for($instructor, 'instructor')
                 ->at(now()->subDays($daysAgo)->setTime(9, 0), 60)
                 ->bookedBy($student, LessonStatus::Completed)
                 ->create(['type' => $type]);
             $lesson->forceFill(['instructor_feedback' => $feedback, 'rating' => $rating, 'completed_at' => $lesson->ends_at])->save();
+            $ericLessons[] = $lesson;
+        }
+
+        // Eric reviewed his two oldest lessons; the latest one is still waiting
+        // for a review (shows the "leave a review" prompt on his dashboard).
+        Review::factory()->forLesson($ericLessons[0])->create(['rating' => 5, 'comment' => 'Jean Claude explains the Highway Code in a really simple way.']);
+        Review::factory()->forLesson($ericLessons[1])->create(['rating' => 4, 'comment' => 'Patient with my clutch control. Very calm instructor.']);
+
+        // Past lessons of other students with reviews, so both instructors have a profile.
+        foreach ([$instructor, $instructor2] as $teacher) {
+            foreach ([6, 8, 10] as $daysAgo) {
+                $lesson = Lesson::factory()->for($teacher, 'instructor')
+                    ->at(now()->subDays($daysAgo)->setTime(14, 0), 60)
+                    ->bookedBy($otherStudents->random(), LessonStatus::Completed)
+                    ->create();
+                $lesson->forceFill(['instructor_feedback' => 'Good session, keep practising.', 'rating' => 4, 'completed_at' => $lesson->ends_at])->save();
+                Review::factory()->forLesson($lesson)->create();
+            }
         }
 
         // A booking waiting for confirmation + one already confirmed.

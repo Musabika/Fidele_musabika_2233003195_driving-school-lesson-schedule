@@ -19,7 +19,10 @@ class DashboardController extends Controller
             'upcoming' => $student->bookedLessons()->status(LessonStatus::active())->upcoming()->with('instructor')->take(5)->get(),
             'recentFeedback' => $student->bookedLessons()->status(LessonStatus::Completed)
                 ->whereNotNull('instructor_feedback')->with('instructor')->orderByDesc('starts_at')->take(3)->get(),
-            'nextAvailable' => Lesson::bookable()->with('instructor')->orderBy('starts_at')->take(3)->get(),
+            'nextAvailable' => Lesson::bookable()->withInstructorRating()->orderBy('starts_at')->take(3)->get(),
+            // Most recent completed lesson the student has not reviewed yet.
+            'toReview' => $student->bookedLessons()->status(LessonStatus::Completed)
+                ->whereDoesntHave('review')->with('instructor')->orderByDesc('starts_at')->first(),
         ]);
     }
 }

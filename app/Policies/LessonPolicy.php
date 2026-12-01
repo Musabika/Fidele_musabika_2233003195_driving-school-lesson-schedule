@@ -117,6 +117,18 @@ class LessonPolicy
             : Response::deny('Lessons can only be cancelled at least '.Lesson::STUDENT_CANCELLATION_HOURS.' hours in advance. Please contact your instructor.');
     }
 
+    /** Only the student who took a completed lesson may review its instructor. */
+    public function review(User $user, Lesson $lesson): Response
+    {
+        if (! $user->isStudent() || $lesson->student_id !== $user->id) {
+            return Response::denyAsNotFound();
+        }
+
+        return $lesson->status === LessonStatus::Completed
+            ? Response::allow()
+            : Response::deny('You can review your instructor once the lesson is completed.');
+    }
+
     private function owns(User $user, Lesson $lesson): bool
     {
         return $user->isInstructor() && $lesson->instructor_id === $user->id;

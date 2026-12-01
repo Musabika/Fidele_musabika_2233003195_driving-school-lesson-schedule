@@ -106,7 +106,10 @@ class AdminStatistics
                 'teachingLessons as upcoming_count' => fn ($q) => $q->whereIn('status', LessonStatus::active())->where('starts_at', '>', now()),
                 'teachingLessons as open_count' => fn ($q) => $q->bookable(),
             ])
-            ->withAvg(['teachingLessons as average_rating' => fn ($q) => $q->whereNotNull('rating')], 'rating')
+            // Rating = what students say about the instructor (reviews), not the
+            // skill score the instructor gives students.
+            ->withAvg('receivedReviews as average_rating', 'rating')
+            ->withCount('receivedReviews as reviews_count')
             ->orderByDesc('completed_count')
             ->orderByDesc('upcoming_count')
             ->take($limit)

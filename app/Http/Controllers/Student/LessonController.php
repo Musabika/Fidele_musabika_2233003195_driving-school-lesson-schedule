@@ -37,7 +37,7 @@ class LessonController extends Controller
     {
         Gate::authorize('view', $lesson);
 
-        return view('student.lessons.show', ['lesson' => $lesson->load('instructor', 'canceller')]);
+        return view('student.lessons.show', ['lesson' => $lesson->load('instructor', 'canceller', 'review')]);
     }
 
     public function cancel(CancelLessonRequest $request, Lesson $lesson): RedirectResponse

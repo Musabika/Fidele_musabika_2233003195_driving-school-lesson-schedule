@@ -20,6 +20,7 @@ Route::prefix('v1')->name('api.')->group(function () {
 
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::get('instructors', [DashboardController::class, 'instructors'])->name('instructors');
+        Route::get('instructors/{instructor}/reviews', [DashboardController::class, 'reviews'])->name('instructors.reviews');
 
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
@@ -42,6 +43,7 @@ Route::prefix('v1')->name('api.')->group(function () {
 
         Route::middleware('role:student')->group(function () {
             Route::post('lessons/{lesson}/book', [LessonController::class, 'book'])->name('lessons.book');
+            Route::post('lessons/{lesson}/review', [LessonController::class, 'review'])->name('lessons.review');
         });
     });
 });

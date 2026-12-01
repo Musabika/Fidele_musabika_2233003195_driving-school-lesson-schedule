@@ -577,6 +577,15 @@ details.data-table th, details.data-table td { padding: .3rem .5rem; text-align:
 
 tr.is-inactive td { opacity: .62; }
 
+/* Reviews */
+.review-summary { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; }
+.review-score { display: grid; justify-items: center; gap: .25rem; min-width: 120px; padding: 1rem; border-radius: var(--r-md); background: var(--lemon-soft); box-shadow: var(--clay-sm); }
+.review-score strong { font-size: 2.4rem; font-weight: 900; line-height: 1; }
+.review-card { padding: 1rem 1.1rem; }
+.reviews-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.instructor-link { color: inherit; font-weight: inherit; }
+.instructor-link:hover { color: var(--violet-deep); text-decoration: underline; }
+
 /* Notifications */
 .notification-row { text-decoration: none; }
 .notification-row.is-unread { background: linear-gradient(90deg, var(--violet-soft) 0, var(--surface) 55%); }

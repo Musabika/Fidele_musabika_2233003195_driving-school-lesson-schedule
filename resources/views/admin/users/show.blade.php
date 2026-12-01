@@ -50,7 +50,7 @@
                     <x-stat :value="$stats['completed']" label="Completed lessons" icon="check-circle" tone="mint" />
                     <x-stat :value="$stats['upcoming']" label="Upcoming" icon="calendar" tone="sky" />
                     <x-stat :value="$stats['cancelled']" label="Cancelled" icon="x-circle" tone="pink" />
-                    <x-stat :value="$stats['rating'] ? number_format($stats['rating'], 1) : '—'" label="Average rating" icon="star" tone="lemon" />
+                    <x-stat :value="$stats['rating'] ? number_format($stats['rating'], 1) : '—'" :label="$user->isInstructor() ? 'Average student review' : 'Average skill rating'" icon="star" tone="lemon" />
                 </div>
             @endunless
 

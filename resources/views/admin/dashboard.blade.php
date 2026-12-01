@@ -122,7 +122,7 @@
             </div>
             <div class="table-wrap">
                 <table class="table leaderboard">
-                    <thead><tr><th>Instructor</th><th>Done</th><th>Upcoming</th><th>Open</th><th>Rating</th></tr></thead>
+                    <thead><tr><th>Instructor</th><th>Done</th><th>Upcoming</th><th>Open</th><th>Reviews</th></tr></thead>
                     <tbody>
                     @forelse($instructors as $instructor)
                         <tr @class(['is-inactive' => ! $instructor->is_active])>
@@ -134,7 +134,7 @@
                             <td class="bold">{{ $instructor->completed_count }}</td>
                             <td class="bold">{{ $instructor->upcoming_count }}</td>
                             <td class="bold">{{ $instructor->open_count }}</td>
-                            <td>@if($instructor->average_rating)<span class="row" style="gap:.3rem"><x-icon name="star" :size="14" :stroke="0" style="fill:var(--lemon)" /> <b>{{ number_format($instructor->average_rating, 1) }}</b></span>@else<span class="muted">—</span>@endif</td>
+                            <td>@if($instructor->average_rating)<span class="row" style="gap:.3rem"><x-icon name="star" :size="14" :stroke="0" style="fill:var(--lemon)" /> <b>{{ number_format($instructor->average_rating, 1) }}</b> <span class="xs muted">({{ $instructor->reviews_count }})</span></span>@else<span class="muted">—</span>@endif</td>
                         </tr>
                     @empty
                         <tr><td colspan="5"><x-empty icon="steering" title="No instructors yet" /></td></tr>

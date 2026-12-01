@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('students', [Instructor\StudentController::class, 'index'])->name('students.index');
         Route::get('students/{student}', [Instructor\StudentController::class, 'show'])->name('students.show');
+        Route::get('reviews', [Instructor\ReviewController::class, 'index'])->name('reviews.index');
     });
 
     /* ---------------- Student area ---------------- */
@@ -67,6 +68,9 @@ Route::middleware('auth')->group(function () {
         Route::get('lessons', [Student\LessonController::class, 'index'])->name('lessons.index');
         Route::get('lessons/{lesson}', [Student\LessonController::class, 'show'])->name('lessons.show');
         Route::patch('lessons/{lesson}/cancel', [Student\LessonController::class, 'cancel'])->name('lessons.cancel');
+        Route::post('lessons/{lesson}/review', [Student\ReviewController::class, 'store'])->name('lessons.review');
+
+        Route::get('instructors/{instructor}', [Student\InstructorController::class, 'show'])->name('instructors.show');
     });
 
     /* ---------------- Admin area ---------------- */

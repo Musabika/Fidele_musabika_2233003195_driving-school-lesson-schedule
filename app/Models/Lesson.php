@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Lesson extends Model
 {
@@ -69,6 +70,12 @@ class Lesson extends Model
         return $this->belongsTo(User::class, 'cancelled_by');
     }
 
+    /** The student's review of the instructor for this lesson. */
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+
     /* ----------------------------------------------------------------- */
     /* Scopes */
     /* ----------------------------------------------------------------- */
@@ -97,6 +104,12 @@ class Lesson extends Model
             ->whereNull('student_id')
             ->where('starts_at', '>', now())
             ->whereHas('instructor', fn (Builder $q) => $q->where('is_active', true));
+    }
+
+    /** Eager-load the instructor together with their average student review. */
+    public function scopeWithInstructorRating(Builder $query): Builder
+    {
+        return $query->with(['instructor' => fn ($q) => $q->withAvg('receivedReviews', 'rating')]);
     }
 
     /** Lessons whose time range intersects [$start, $end). */

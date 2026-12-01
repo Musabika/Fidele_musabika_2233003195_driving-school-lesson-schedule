@@ -15,7 +15,13 @@
             </div>
         </div>
         <div class="slot-facts">
-            <span class="meta-line"><x-avatar :user="$lesson->instructor" :size="24" /> {{ $lesson->instructor->name }}</span>
+            <span class="meta-line">
+                <x-avatar :user="$lesson->instructor" :size="24" />
+                <a href="{{ route('student.instructors.show', $lesson->instructor) }}" class="instructor-link">{{ $lesson->instructor->name }}</a>
+                @if($lesson->instructor->received_reviews_avg_rating)
+                    <span class="row" style="gap:.15rem" title="Average student review"><x-icon name="star" :size="13" :stroke="0" style="fill:var(--lemon)" /><b>{{ number_format($lesson->instructor->received_reviews_avg_rating, 1) }}</b></span>
+                @endif
+            </span>
             <span class="meta-line"><x-icon name="map-pin" :size="16" /> {{ $lesson->location }}</span>
             @if($lesson->vehicle)<span class="meta-line"><x-icon name="car" :size="16" /> {{ $lesson->vehicle }}</span>@endif
         </div>

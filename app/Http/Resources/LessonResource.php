@@ -27,7 +27,12 @@ class LessonResource extends JsonResource
             'student' => $this->whenLoaded('student', fn () => $this->student ? new UserResource($this->student) : null),
             'student_notes' => $this->student_notes,
             'instructor_feedback' => $this->instructor_feedback,
-            'rating' => $this->rating,
+            'rating' => $this->rating, // instructor's skill rating of the student
+            'review' => $this->whenLoaded('review', fn () => $this->review ? [
+                'rating' => $this->review->rating, // student's rating of the instructor
+                'comment' => $this->review->comment,
+                'created_at' => $this->review->created_at->toIso8601String(),
+            ] : null),
             'cancellation_reason' => $this->cancellation_reason,
             'booked_at' => $this->booked_at?->toIso8601String(),
             'confirmed_at' => $this->confirmed_at?->toIso8601String(),

@@ -49,6 +49,9 @@
                 <a href="{{ route('instructor.students.index') }}" @class(['active' => request()->routeIs('instructor.students.*')])>
                     <x-icon name="users" /> Students
                 </a>
+                <a href="{{ route('instructor.reviews.index') }}" @class(['active' => request()->routeIs('instructor.reviews.*')])>
+                    <x-icon name="star" /> Reviews
+                </a>
             @else
                 <a href="{{ route('student.dashboard') }}" @class(['active' => request()->routeIs('student.dashboard')])>
                     <x-icon name="dashboard" /> Dashboard

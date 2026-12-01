@@ -110,6 +110,18 @@ class User extends Authenticatable
         return $this->hasMany(Lesson::class, 'student_id');
     }
 
+    /** Reviews students wrote about this instructor. */
+    public function receivedReviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'instructor_id');
+    }
+
+    /** Reviews this student wrote. */
+    public function writtenReviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'student_id');
+    }
+
     /* ----------------------------------------------------------------- */
     /* Student progress */
     /* ----------------------------------------------------------------- */

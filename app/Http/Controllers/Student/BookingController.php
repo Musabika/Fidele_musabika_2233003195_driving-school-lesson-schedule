@@ -23,7 +23,7 @@ class BookingController extends Controller
 
         return view('student.available', [
             'lessons' => Lesson::bookable()
-                ->with('instructor')
+                ->withInstructorRating()
                 ->filter($filters)
                 ->orderBy('starts_at')
                 ->paginate(12)

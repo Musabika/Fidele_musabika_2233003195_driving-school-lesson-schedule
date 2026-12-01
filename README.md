@@ -125,6 +125,15 @@ Every step of the lesson lifecycle notifies the people involved (stored with Lar
 
 The bell in the sidebar shows the unread count; **Notifications** lists them, opens the related lesson and marks them read.
 
+### Instructor reviews
+
+After a lesson is completed, the student can rate the instructor (1–5 stars) and leave a comment — one review per lesson, editable later. The student dashboard reminds them about their latest unreviewed lesson.
+
+* Students see an **instructor profile** (bio, average rating, star breakdown, reviews, open slots) by clicking the instructor's name on any slot.
+* Reviews show only the author's first name and initial (e.g. "Eric M.").
+* Instructors read their reviews under **Reviews**; the admin's instructor ranking uses the review average.
+* Two different ratings exist: `lessons.rating` is the instructor's *skill score for the student*; `reviews.rating` is the student's *rating of the instructor*.
+
 ### Scheduled tasks (reminders & expiry)
 
 | Command | Schedule | What it does |
@@ -185,6 +194,8 @@ Base URL `http://localhost:8000/api/v1`. Send `Accept: application/json` and, af
 | GET | `/notifications` | any | my notifications (`?unread=1`), with `meta.unread_count` |
 | POST | `/notifications/{id}/read` | any | mark one notification as read |
 | POST | `/notifications/read-all` | any | mark all as read |
+| GET | `/instructors/{id}/reviews` | any | rating summary + reviews of an instructor |
+| POST | `/lessons/{id}/review` | student | `rating (1-5), [comment]` — create or update the review of a completed lesson |
 | GET | `/lessons` | any | my lessons (every lesson for admins) — filters `status, type, date, from, to, when=upcoming\|past, per_page` |
 | GET | `/lessons/available` | any | bookable slots — filters `type, instructor_id, date, from, to` |
 | GET | `/lessons/{id}` | any | lesson details (if allowed) |
