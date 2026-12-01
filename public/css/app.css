@@ -555,7 +555,7 @@ details.data-table th, details.data-table td { padding: .3rem .5rem; text-align:
 .hbar .name { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .hbar .name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hbar .track { height: 14px; border-radius: 99px; background: var(--surface-2); box-shadow: var(--clay-inset); overflow: hidden; }
-.hbar .fill { display: block; height: 100%; min-width: 4px; border-radius: 0 4px 4px 0; background: var(--violet); }
+.hbar .fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--violet); }
 .hbar .num { text-align: right; font-weight: 900; }
 
 .status-split { display: flex; height: 18px; border-radius: 99px; overflow: hidden; gap: 2px; background: var(--surface-2); box-shadow: var(--clay-inset); margin-bottom: 1.1rem; }
@@ -603,7 +603,7 @@ tr.is-inactive td { opacity: .62; }
 /* -------------------------------------------------------------------------- */
 /* Profile                                                                     */
 /* -------------------------------------------------------------------------- */
-.profile-card { text-align: center; display: grid; justify-items: center; gap: .6rem; padding: 2rem 1.5rem; }
+.profile-card { text-align: center; display: grid; justify-items: center; align-content: start; gap: .6rem; padding: 2rem 1.5rem; }
 .profile-card .avatar { margin-bottom: .4rem; }
 .profile-list { width: 100%; display: grid; gap: .6rem; margin-top: .9rem; text-align: left; }
 .profile-list div { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; border-radius: 15px; background: var(--surface-2); box-shadow: var(--clay-inset); font-size: .87rem; font-weight: 700; color: var(--ink-2); overflow: hidden; }

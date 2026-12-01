@@ -38,7 +38,11 @@ class Review extends Model
     /** "Eric M." — reviews are shown to other students without full surnames. */
     public function authorDisplayName(): string
     {
-        $parts = preg_split('/\s+/', trim((string) $this->student?->name)) ?: [];
+        // Ignore titles such as "Mr.", "Dr." or "Prof." so they never count as the first name.
+        $parts = array_values(array_filter(
+            preg_split('/\s+/', trim((string) $this->student?->name)) ?: [],
+            fn (string $part) => ! str_ends_with($part, '.'),
+        ));
         $first = $parts[0] ?? 'Student';
         $last = count($parts) > 1 ? ' '.mb_substr(end($parts), 0, 1).'.' : '';
 

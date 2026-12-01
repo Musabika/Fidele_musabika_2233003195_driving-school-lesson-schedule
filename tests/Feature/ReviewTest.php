@@ -85,6 +85,15 @@ class ReviewTest extends TestCase
         $this->actingAs($this->student)->get(route('student.instructors.show', $this->student))->assertNotFound();
     }
 
+    public function test_titles_are_skipped_in_the_short_author_name(): void
+    {
+        $this->student->update(['name' => 'Prof. Claudine Uwimana']);
+
+        $review = Review::factory()->forLesson($this->lesson)->create();
+
+        $this->assertSame('Claudine U.', $review->fresh()->authorDisplayName());
+    }
+
     public function test_instructor_sees_their_reviews_and_the_admin_ranking_uses_them(): void
     {
         Review::factory()->forLesson($this->lesson)->create(['rating' => 3, 'comment' => 'Okay lesson']);
