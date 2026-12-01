@@ -54,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
                     ? $user->bookedLessons()->status(LessonStatus::active())->where('starts_at', '>', now())->count()
                     : 0,
                 'inactive' => $user?->isAdmin() ? User::where('is_active', false)->count() : 0,
+                'notifications' => $user ? $user->unreadNotifications()->count() : 0,
             ]);
         });
     }

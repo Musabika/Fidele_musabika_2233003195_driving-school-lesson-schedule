@@ -577,6 +577,12 @@ details.data-table th, details.data-table td { padding: .3rem .5rem; text-align:
 
 tr.is-inactive td { opacity: .62; }
 
+/* Notifications */
+.notification-row { text-decoration: none; }
+.notification-row.is-unread { background: linear-gradient(90deg, var(--violet-soft) 0, var(--surface) 55%); }
+.notification-row.is-read { opacity: .82; }
+.notification-row.is-read .blob { filter: saturate(.55); }
+
 /* -------------------------------------------------------------------------- */
 /* Pagination (Laravel "pagination::default" markup)                           */
 /* -------------------------------------------------------------------------- */

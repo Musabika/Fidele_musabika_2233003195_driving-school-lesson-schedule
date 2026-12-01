@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\LessonController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -19,6 +20,10 @@ Route::prefix('v1')->name('api.')->group(function () {
 
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::get('instructors', [DashboardController::class, 'instructors'])->name('instructors');
+
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
 
         // Shared by both roles (results are scoped to the current user).
         Route::get('lessons', [LessonController::class, 'index'])->name('lessons.index');

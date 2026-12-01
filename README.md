@@ -112,6 +112,19 @@ Business rules enforced on the server:
 * Users can only see/act on their own lessons (foreign lessons return 404).
 * The `role` column is not mass-assignable, so it cannot be changed through profile updates.
 
+### In-app notifications
+
+Every step of the lesson lifecycle notifies the people involved (stored with Laravel's database notification channel):
+
+| Event | Who is notified |
+|-------|-----------------|
+| Student books a slot | the instructor |
+| Instructor confirms / declines | the student |
+| Lesson cancelled | everyone involved except the person who cancelled (instructor, student, or both when the office cancels) |
+| Lesson completed with feedback | the student |
+
+The bell in the sidebar shows the unread count; **Notifications** lists them, opens the related lesson and marks them read.
+
 ## 4. Architecture
 
 ```
@@ -154,6 +167,9 @@ Base URL `http://localhost:8000/api/v1`. Send `Accept: application/json` and, af
 | POST | `/logout` | any | revoke current token |
 | GET | `/dashboard` | any | role-specific stats (school-wide figures for admins) |
 | GET | `/instructors` | any | list instructors |
+| GET | `/notifications` | any | my notifications (`?unread=1`), with `meta.unread_count` |
+| POST | `/notifications/{id}/read` | any | mark one notification as read |
+| POST | `/notifications/read-all` | any | mark all as read |
 | GET | `/lessons` | any | my lessons (every lesson for admins) — filters `status, type, date, from, to, when=upcoming\|past, per_page` |
 | GET | `/lessons/available` | any | bookable slots — filters `type, instructor_id, date, from, to` |
 | GET | `/lessons/{id}` | any | lesson details (if allowed) |

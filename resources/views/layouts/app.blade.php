@@ -65,6 +65,10 @@
 
         <div class="side-label">Account</div>
         <nav class="side-nav">
+            <a href="{{ route('notifications.index') }}" @class(['active' => request()->routeIs('notifications.*')])>
+                <x-icon name="bell" /> Notifications
+                @if($navCounts['notifications'])<span class="count" title="Unread notifications">{{ $navCounts['notifications'] > 99 ? '99+' : $navCounts['notifications'] }}</span>@endif
+            </a>
             <a href="{{ route('profile.edit') }}" @class(['active' => request()->routeIs('profile.*')])>
                 <x-icon name="settings" /> Profile & security
             </a>

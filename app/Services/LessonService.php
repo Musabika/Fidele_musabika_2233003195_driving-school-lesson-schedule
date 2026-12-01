@@ -6,6 +6,11 @@ use App\Enums\LessonStatus;
 use App\Exceptions\SchedulingException;
 use App\Models\Lesson;
 use App\Models\User;
+use App\Notifications\LessonCancelled;
+use App\Notifications\LessonCompleted;
+use App\Notifications\LessonConfirmed;
+use App\Notifications\LessonDeclined;
+use App\Notifications\LessonRequested;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -83,7 +88,7 @@ class LessonService
      */
     public function book(Lesson $lesson, User $student, ?string $notes = null): Lesson
     {
-        return DB::transaction(function () use ($lesson, $student, $notes) {
+        $booked = DB::transaction(function () use ($lesson, $student, $notes) {
             /** @var Lesson $fresh */
             $fresh = Lesson::query()->lockForUpdate()->findOrFail($lesson->id);
 
@@ -109,6 +114,11 @@ class LessonService
 
             return $fresh;
         });
+
+        // Notify only once the booking is safely committed.
+        $booked->instructor->notify(new LessonRequested($booked, $student));
+
+        return $booked;
     }
 
     public function confirm(Lesson $lesson): Lesson
@@ -118,29 +128,50 @@ class LessonService
             'confirmed_at' => now(),
         ])->save();
 
+        $lesson->student?->notify(new LessonConfirmed($lesson, $lesson->instructor));
+
         return $lesson;
     }
 
     /** Instructor declines a booking request: the slot becomes available again. */
     public function reject(Lesson $lesson): Lesson
     {
-        return $this->releaseSlot($lesson);
+        $student = $lesson->student;
+        $snapshot = clone $lesson;
+
+        $this->releaseSlot($lesson);
+
+        $student?->notify(new LessonDeclined($snapshot, $lesson->instructor));
+
+        return $lesson;
     }
 
     public function cancel(Lesson $lesson, User $by, ?string $reason = null): Lesson
     {
+        $student = $lesson->student;
+        $instructor = $lesson->instructor;
+        $snapshot = clone $lesson;
+
         if ($by->isStudent()) {
             // The student gives the slot back; the instructor keeps it published.
-            return $this->releaseSlot($lesson);
+            $this->releaseSlot($lesson);
+            $instructor->notify(new LessonCancelled($snapshot, $by, $reason));
+
+            return $lesson;
         }
 
-        // The instructor withdraws the slot entirely.
+        // The instructor (or the office) withdraws the slot entirely.
         $lesson->forceFill([
             'status' => LessonStatus::Cancelled,
             'cancelled_at' => now(),
             'cancelled_by' => $by->id,
             'cancellation_reason' => $reason,
         ])->save();
+
+        // Tell everyone involved except the person who cancelled.
+        collect([$student, $instructor])
+            ->filter(fn (?User $u) => $u && ! $u->is($by))
+            ->each(fn (User $u) => $u->notify(new LessonCancelled($lesson, $by, $reason)));
 
         return $lesson;
     }
@@ -153,6 +184,8 @@ class LessonService
             'rating' => $rating,
             'completed_at' => now(),
         ])->save();
+
+        $lesson->student?->notify(new LessonCompleted($lesson, $lesson->instructor));
 
         return $lesson;
     }
