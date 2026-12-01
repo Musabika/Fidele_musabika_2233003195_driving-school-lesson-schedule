@@ -125,6 +125,21 @@ Every step of the lesson lifecycle notifies the people involved (stored with Lar
 
 The bell in the sidebar shows the unread count; **Notifications** lists them, opens the related lesson and marks them read.
 
+### Scheduled tasks (reminders & expiry)
+
+| Command | Schedule | What it does |
+|---------|----------|--------------|
+| `php artisan lessons:send-reminders` | hourly | Notifies the student **and** the instructor about each confirmed lesson starting within 24 h (`--hours=` to change). Each lesson is reminded only once. |
+| `php artisan lessons:expire-requests` | every 15 min | Booking requests the instructor never answered are closed once the lesson time has passed, and the student is told. |
+
+Run the scheduler locally with:
+
+```powershell
+php artisan schedule:work
+```
+
+On a server, add a single cron entry: `* * * * * php /path/to/app/artisan schedule:run`.
+
 ## 4. Architecture
 
 ```
