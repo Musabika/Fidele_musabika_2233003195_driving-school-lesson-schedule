@@ -6,6 +6,7 @@
         <a href="{{ route('student.lessons.index', ['tab' => 'upcoming']) }}" @class(['active' => $tab === 'upcoming'])><x-icon name="calendar" :size="16" /> Upcoming</a>
         <a href="{{ route('student.lessons.index', ['tab' => 'history']) }}" @class(['active' => $tab === 'history'])><x-icon name="clock" :size="16" /> History</a>
     </div>
+    <a href="{{ route('calendar.mine') }}" class="btn btn-ghost" title="Download your upcoming lessons as a calendar file"><x-icon name="download" :size="18" /> Add to calendar</a>
     <a href="{{ route('student.book.index') }}" class="btn btn-primary"><x-icon name="calendar-plus" :size="18" /> Book a lesson</a>
 @endsection
 

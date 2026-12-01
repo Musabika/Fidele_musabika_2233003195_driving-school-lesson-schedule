@@ -2,6 +2,7 @@
 @section('title', 'Users')
 @section('subtitle', 'Create, edit and deactivate student, instructor and admin accounts.')
 @section('actions')
+    <a href="{{ route('admin.users.export', request()->except('page')) }}" class="btn btn-ghost" title="Download the accounts matching these filters"><x-icon name="download" :size="18" /> Export CSV</a>
     <a href="{{ route('admin.users.create') }}" class="btn btn-primary"><x-icon name="user-plus" :size="18" /> Add user</a>
 @endsection
 

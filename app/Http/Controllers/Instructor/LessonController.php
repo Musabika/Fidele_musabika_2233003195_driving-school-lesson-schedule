@@ -11,10 +11,14 @@ use App\Http\Requests\Lesson\StoreLessonRequest;
 use App\Http\Requests\Lesson\UpdateLessonRequest;
 use App\Models\Lesson;
 use App\Services\LessonService;
+use App\Support\CsvExport;
+use App\Support\LessonCsvColumns;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LessonController extends Controller
 {
@@ -22,23 +26,38 @@ class LessonController extends Controller
 
     public function index(Request $request): View
     {
-        $filters = $request->only(['status', 'type', 'from', 'to']);
-        $when = $request->query('when', 'upcoming');
-
-        $lessons = $request->user()->teachingLessons()
-            ->with('student')
-            ->filter($filters)
-            ->when($when === 'upcoming', fn ($q) => $q->upcoming())
-            ->when($when === 'past', fn ($q) => $q->past())
-            ->paginate(15)
-            ->withQueryString();
+        $lessons = $this->filteredQuery($request)->paginate(15)->withQueryString();
 
         return view('instructor.lessons.index', [
             'lessons' => $lessons,
-            'filters' => $filters + ['when' => $when],
+            'filters' => $request->only(['status', 'type', 'from', 'to']) + ['when' => $request->query('when', 'upcoming')],
             'statuses' => LessonStatus::options(),
             'types' => LessonType::options(),
         ]);
+    }
+
+    /** Download the instructor's lessons matching the current filters as CSV. */
+    public function export(Request $request): StreamedResponse
+    {
+        return CsvExport::download(
+            $this->filteredQuery($request)->with(['instructor', 'review']),
+            LessonCsvColumns::all(),
+            'my-lessons-'.now()->format('Y-m-d').'.csv',
+        );
+    }
+
+    /** The same filters for the list and the CSV export. */
+    private function filteredQuery(Request $request): HasMany
+    {
+        $when = $request->query('when', 'upcoming');
+
+        return $request->user()->teachingLessons()
+            ->with('student')
+            ->filter($request->only(['status', 'type', 'from', 'to']))
+            ->when($when === 'upcoming', fn ($q) => $q->upcoming())
+            ->when($when === 'past', fn ($q) => $q->past())
+            ->when(! in_array($when, ['upcoming', 'past'], true), fn ($q) => $q->orderByDesc('starts_at'))
+            ->orderBy('id');
     }
 
     public function create(): View

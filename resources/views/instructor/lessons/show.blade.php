@@ -8,6 +8,9 @@
 @endsection
 @section('subtitle', $lesson->student ? 'Lesson with '.$lesson->student->name.'.' : 'Open slot — waiting for a student to book.')
 @section('actions')
+    @if($lesson->status !== \App\Enums\LessonStatus::Cancelled && ! $lesson->hasStarted())
+        <a href="{{ route('calendar.lesson', $lesson) }}" class="btn btn-ghost btn-sm"><x-icon name="download" :size="15" /> Add to calendar</a>
+    @endif
     @include('instructor.partials.actions', ['compact' => false])
 @endsection
 

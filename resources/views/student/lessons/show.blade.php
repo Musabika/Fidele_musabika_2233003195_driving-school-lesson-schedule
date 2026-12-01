@@ -10,6 +10,9 @@
 @endsection
 @section('subtitle', 'With '.$lesson->instructor->name.' Â· '.$lesson->location)
 @section('actions')
+    @if($mine && in_array($status, \App\Enums\LessonStatus::active(), true))
+        <a href="{{ route('calendar.lesson', $lesson) }}" class="btn btn-ghost"><x-icon name="download" :size="17" /> Add to calendar</a>
+    @endif
     @can('cancel', $lesson)
         <button type="button" class="btn btn-soft-pink" data-open="cancel-booking"><x-icon name="x-circle" :size="17" /> Cancel booking</button>
     @endcan

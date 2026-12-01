@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\CalendarExportController;
 use App\Http\Controllers\Instructor;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -20,6 +21,12 @@ Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 });
+
+// Personal calendar feed for Google Calendar / Outlook: the secret token is the credential.
+Route::get('calendar/feed/{token}.ics', [CalendarExportController::class, 'feed'])
+    ->where('token', '[A-Za-z0-9]{40,64}')
+    ->middleware('throttle:60,1')
+    ->name('calendar.feed');
 
 /* ---------------------------------------------------------------------- */
 /* Authenticated users */
@@ -40,10 +47,18 @@ Route::middleware('auth')->group(function () {
         Route::get('{id}', 'open')->whereUuid('id')->name('open');
     });
 
+    // Calendar (.ics) downloads and the personal subscription link.
+    Route::controller(CalendarExportController::class)->prefix('calendar')->name('calendar.')->group(function () {
+        Route::get('my-lessons.ics', 'mine')->name('mine');
+        Route::get('lessons/{lesson}.ics', 'lesson')->name('lesson');
+        Route::post('token', 'resetToken')->name('reset-token');
+    });
+
     /* ---------------- Instructor area ---------------- */
     Route::middleware('role:instructor')->prefix('instructor')->name('instructor.')->group(function () {
         Route::get('dashboard', Instructor\DashboardController::class)->name('dashboard');
         Route::get('calendar', Instructor\CalendarController::class)->name('calendar');
+        Route::get('export/lessons.csv', [Instructor\LessonController::class, 'export'])->name('lessons.export');
 
         Route::resource('lessons', Instructor\LessonController::class);
         Route::controller(Instructor\LessonController::class)->prefix('lessons/{lesson}')->name('lessons.')->group(function () {
@@ -76,6 +91,8 @@ Route::middleware('auth')->group(function () {
     /* ---------------- Admin area ---------------- */
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('dashboard', Admin\DashboardController::class)->name('dashboard');
+        Route::get('export/lessons.csv', [Admin\LessonController::class, 'export'])->name('lessons.export');
+        Route::get('export/users.csv', [Admin\UserController::class, 'export'])->name('users.export');
 
         Route::resource('users', Admin\UserController::class);
         Route::patch('users/{user}/toggle-active', [Admin\UserController::class, 'toggleActive'])->name('users.toggle-active');

@@ -7,10 +7,13 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveUserRequest;
 use App\Models\User;
+use App\Support\CsvExport;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserController extends Controller
 {
@@ -18,12 +21,43 @@ class UserController extends Controller
     {
         Gate::authorize('viewAny', User::class);
 
+        $users = $this->filteredQuery($request)->paginate(15)->withQueryString();
+
+        return view('admin.users.index', [
+            'users' => $users,
+            'roles' => UserRole::cases(),
+            'filters' => $request->only(['role', 'status', 'search']),
+        ]);
+    }
+
+    /** Download the accounts matching the current filters as CSV. */
+    public function export(Request $request): StreamedResponse
+    {
+        Gate::authorize('viewAny', User::class);
+
+        return CsvExport::download($this->filteredQuery($request), [
+            'User ID' => fn (User $u) => $u->id,
+            'Name' => fn (User $u) => $u->name,
+            'Email' => fn (User $u) => $u->email,
+            'Role' => fn (User $u) => $u->role->label(),
+            'Phone' => fn (User $u) => $u->phone,
+            'Licence / permit no.' => fn (User $u) => $u->license_number,
+            'Active' => fn (User $u) => $u->is_active,
+            'Lessons' => fn (User $u) => $u->isInstructor() ? $u->teaching_count : ($u->isStudent() ? $u->booked_count : null),
+            'Last login' => fn (User $u) => $u->last_login_at,
+            'Created' => fn (User $u) => $u->created_at,
+        ], 'users-'.now()->format('Y-m-d').'.csv');
+    }
+
+    /** The same filters for the list and the CSV export. */
+    private function filteredQuery(Request $request): Builder
+    {
         $request->validate([
             'role' => ['nullable', 'in:'.implode(',', array_column(UserRole::cases(), 'value'))],
             'status' => ['nullable', 'in:active,inactive'],
         ]);
 
-        $users = User::query()
+        return User::query()
             ->when($request->query('role'), fn ($q, $role) => $q->where('role', $role))
             ->when($request->query('status'), fn ($q, $s) => $q->where('is_active', $s === 'active'))
             ->when($request->query('search'), fn ($q, $s) => $q->where(fn ($q) => $q
@@ -35,14 +69,7 @@ class UserController extends Controller
                 'bookedLessons as booked_count',
             ])
             ->orderBy('name')
-            ->paginate(15)
-            ->withQueryString();
-
-        return view('admin.users.index', [
-            'users' => $users,
-            'roles' => UserRole::cases(),
-            'filters' => $request->only(['role', 'status', 'search']),
-        ]);
+            ->orderBy('id');
     }
 
     public function create(Request $request): View

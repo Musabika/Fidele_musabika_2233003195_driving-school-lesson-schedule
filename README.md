@@ -134,6 +134,18 @@ After a lesson is completed, the student can rate the instructor (1–5 stars) a
 * Instructors read their reviews under **Reviews**; the admin's instructor ranking uses the review average.
 * Two different ratings exist: `lessons.rating` is the instructor's *skill score for the student*; `reviews.rating` is the student's *rating of the instructor*.
 
+### Exports
+
+| What | Who | Where |
+|------|-----|-------|
+| Lessons as CSV (Excel / Google Sheets), respecting the current filters | admin, instructor | **All lessons → Export CSV** |
+| Users as CSV | admin | **Users → Export CSV** |
+| One lesson as a calendar file (.ics) | student, instructor | **Add to calendar** on a lesson page |
+| All upcoming lessons as .ics | student, instructor | **My lessons → Add to calendar**, Profile |
+| Private calendar **subscription link** (auto-updates in Google Calendar / Outlook / Apple Calendar) | student, instructor | **Profile → Calendar sync** |
+
+CSV files start with a UTF-8 BOM so Excel shows accents correctly, and cells that start with `= + - @` are prefixed with `'` to block spreadsheet formula injection. The subscription link contains a secret 48-character token; **Create new link** invalidates the old one, and the link stops working when the account is deactivated.
+
 ### Scheduled tasks (reminders & expiry)
 
 | Command | Schedule | What it does |

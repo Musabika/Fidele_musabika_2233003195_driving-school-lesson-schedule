@@ -15,6 +15,29 @@
                 <div><x-icon name="calendar" :size="16" /><span>Member since {{ $user->created_at->format('M Y') }}</span></div>
             </div>
         </section>
+
+        @unless($user->isAdmin())
+            <section class="card mt-3">
+                <h2 class="row"><span class="blob blob-sm tone-sky"><x-icon name="calendar" :size="17" /></span> Calendar sync</h2>
+                <p class="small text-2 mt-1">Subscribe to this private link in Google Calendar, Outlook or Apple Calendar and your lessons appear there automatically.</p>
+                @if($user->calendar_token)
+                    <div class="field mt-1">
+                        <label for="calendar-url" class="sr-only">Calendar link</label>
+                        <input id="calendar-url" type="text" readonly value="{{ route('calendar.feed', $user->calendar_token) }}" onclick="this.select()">
+                        <div class="hint">Keep it private — anyone with this link can see your lesson times.</div>
+                    </div>
+                @endif
+                <div class="row-wrap mt-2">
+                    <form method="POST" action="{{ route('calendar.reset-token') }}" class="inline">
+                        @csrf
+                        <button type="submit" class="btn btn-sm {{ $user->calendar_token ? 'btn-ghost' : 'btn-primary' }}">
+                            <x-icon name="repeat" :size="15" /> {{ $user->calendar_token ? 'Create new link' : 'Create calendar link' }}
+                        </button>
+                    </form>
+                    <a href="{{ route('calendar.mine') }}" class="btn btn-ghost btn-sm"><x-icon name="download" :size="15" /> Download .ics</a>
+                </div>
+            </section>
+        @endunless
     </aside>
 
     <form method="POST" action="{{ route('profile.update') }}" class="stack" novalidate>

@@ -6,6 +6,7 @@
         <a href="{{ request()->fullUrlWithQuery(['sort' => null, 'page' => null]) }}" @class(['active' => ($filters['sort'] ?? '') !== 'oldest'])>Newest first</a>
         <a href="{{ request()->fullUrlWithQuery(['sort' => 'oldest', 'page' => null]) }}" @class(['active' => ($filters['sort'] ?? '') === 'oldest'])>Oldest first</a>
     </div>
+    <a href="{{ route('admin.lessons.export', request()->except('page')) }}" class="btn btn-ghost" title="Download the lessons matching these filters"><x-icon name="download" :size="18" /> Export CSV</a>
 @endsection
 
 @section('content')

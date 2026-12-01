@@ -9,9 +9,13 @@ use App\Http\Requests\Lesson\CancelLessonRequest;
 use App\Models\Lesson;
 use App\Models\User;
 use App\Services\LessonService;
+use App\Support\CsvExport;
+use App\Support\LessonCsvColumns;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LessonController extends Controller
 {
@@ -20,9 +24,33 @@ class LessonController extends Controller
     /** Every lesson in the school, with filters. */
     public function index(Request $request): View
     {
+        $lessons = $this->filteredQuery($request)->paginate(20)->withQueryString();
+
+        return view('admin.lessons.index', [
+            'lessons' => $lessons,
+            'filters' => $request->only(['status', 'type', 'instructor_id', 'student_id', 'from', 'to', 'search', 'sort']),
+            'statuses' => LessonStatus::options(),
+            'types' => LessonType::options(),
+            'instructors' => User::instructors()->orderBy('name')->pluck('name', 'id'),
+        ]);
+    }
+
+    /** Download the lessons matching the current filters as CSV. */
+    public function export(Request $request): StreamedResponse
+    {
+        return CsvExport::download(
+            $this->filteredQuery($request)->with('review'),
+            LessonCsvColumns::all(),
+            'lessons-'.now()->format('Y-m-d').'.csv',
+        );
+    }
+
+    /** The same filters for the list and the CSV export. */
+    private function filteredQuery(Request $request): Builder
+    {
         $filters = $request->only(['status', 'type', 'instructor_id', 'student_id', 'from', 'to']);
 
-        $lessons = Lesson::query()
+        return Lesson::query()
             ->with(['instructor', 'student'])
             ->filter($filters)
             ->when($filters['student_id'] ?? null, fn ($q, $id) => $q->where('student_id', $id))
@@ -31,16 +59,7 @@ class LessonController extends Controller
                 ->orWhereHas('student', fn ($q) => $q->where('name', 'like', "%{$s}%"))
                 ->orWhereHas('instructor', fn ($q) => $q->where('name', 'like', "%{$s}%"))))
             ->orderBy('starts_at', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
-            ->paginate(20)
-            ->withQueryString();
-
-        return view('admin.lessons.index', [
-            'lessons' => $lessons,
-            'filters' => $filters + $request->only(['search', 'sort']),
-            'statuses' => LessonStatus::options(),
-            'types' => LessonType::options(),
-            'instructors' => User::instructors()->orderBy('name')->pluck('name', 'id'),
-        ]);
+            ->orderBy('id');
     }
 
     public function show(Lesson $lesson): View

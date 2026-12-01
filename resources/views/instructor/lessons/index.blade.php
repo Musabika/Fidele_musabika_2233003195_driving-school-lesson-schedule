@@ -7,6 +7,7 @@
         <a href="{{ request()->fullUrlWithQuery(['when' => 'past', 'page' => null]) }}" @class(['active' => $filters['when'] === 'past'])>Past</a>
         <a href="{{ request()->fullUrlWithQuery(['when' => 'all', 'page' => null]) }}" @class(['active' => $filters['when'] === 'all'])>All</a>
     </div>
+    <a href="{{ route('instructor.lessons.export', request()->except('page')) }}" class="btn btn-ghost" title="Download the lessons matching these filters"><x-icon name="download" :size="18" /> Export CSV</a>
     <a href="{{ route('instructor.lessons.create') }}" class="btn btn-primary"><x-icon name="plus" :size="18" /> New slot</a>
 @endsection
 
