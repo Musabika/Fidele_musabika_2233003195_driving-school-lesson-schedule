@@ -114,7 +114,7 @@ class LessonController extends Controller
     {
         Gate::authorize('delete', $lesson);
 
-        $lesson->delete();
+        $this->lessons->deleteSlot($lesson);
 
         return redirect()->route('instructor.lessons.index')->with('success', 'Lesson slot deleted.');
     }

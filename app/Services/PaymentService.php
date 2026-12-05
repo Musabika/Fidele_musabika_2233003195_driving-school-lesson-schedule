@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Models\Lesson;
 use App\Models\User;
 use App\Notifications\PaymentRecorded;
+use App\Support\Activity;
 
 class PaymentService
 {
@@ -19,6 +20,8 @@ class PaymentService
         ])->save();
 
         $lesson->student?->notify(new PaymentRecorded($lesson, $by));
+        Activity::log('payment.recorded', "{$by->name} recorded ".number_format($lesson->price).' '.config('driving.currency')." ({$method->label()}) from {$lesson->student?->name} for ".Activity::lessonLabel($lesson),
+            $lesson, array_filter(['method' => $method->value, 'reference' => $reference, 'amount' => (float) $lesson->price]), $by);
 
         return $lesson;
     }
@@ -32,6 +35,8 @@ class PaymentService
             'payment_reference' => null,
             'payment_recorded_by' => null,
         ])->save();
+
+        Activity::log('payment.removed', auth()->user()?->name.' removed the payment for '.Activity::lessonLabel($lesson), $lesson);
 
         return $lesson;
     }

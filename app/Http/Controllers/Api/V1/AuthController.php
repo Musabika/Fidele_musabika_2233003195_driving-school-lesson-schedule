@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\Activity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +31,7 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($request->input('password'), $user->password)) {
             $request->hitRateLimiter();
+            Activity::log('auth.failed', "Failed API sign-in attempt for {$request->input('email')}", $user, ['email' => $request->input('email'), 'via' => 'api'], actor: null);
 
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
@@ -42,6 +44,7 @@ class AuthController extends Controller
 
         $request->clearRateLimiter();
         $user->forceFill(['last_login_at' => now()])->saveQuietly();
+        Activity::log('auth.login', "{$user->name} signed in through the API", $user, ['via' => 'api'], actor: $user);
 
         return $this->tokenResponse($user, $request->input('device_name', 'api'));
     }

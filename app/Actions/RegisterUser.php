@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Support\Activity;
 use Illuminate\Auth\Events\Registered;
 
 class RegisterUser
@@ -23,6 +24,7 @@ class RegisterUser
         $user->save();
 
         event(new Registered($user));
+        Activity::log('user.registered', "{$user->name} signed up as {$user->role->value}", $user, actor: $user);
 
         return $user;
     }

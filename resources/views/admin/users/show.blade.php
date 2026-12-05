@@ -74,6 +74,20 @@
                 </div>
                 @unless($user->isAdmin()){{ $lessons->links() }}@endunless
             </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2><span class="blob blob-sm tone-slate"><x-icon name="shield" :size="17" /></span> Recent activity</h2>
+                    <a href="{{ route('admin.activity.index', ['user_id' => $user->id]) }}" class="link">Full log <x-icon name="arrow-right" :size="14" /></a>
+                </div>
+                <div class="lesson-list">
+                    @forelse($activity as $entry)
+                        @include('admin.partials.activity-row')
+                    @empty
+                        <x-empty icon="shield" title="No recorded activity yet" />
+                    @endforelse
+                </div>
+            </section>
         </div>
     </div>
 </div>

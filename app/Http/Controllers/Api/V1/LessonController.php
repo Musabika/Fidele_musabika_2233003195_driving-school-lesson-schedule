@@ -81,7 +81,7 @@ class LessonController extends Controller
     {
         Gate::authorize('delete', $lesson);
 
-        $lesson->delete();
+        $this->lessons->deleteSlot($lesson);
 
         return response()->json(null, 204);
     }

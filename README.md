@@ -129,6 +129,12 @@ The bell in the sidebar shows the unread count; **Notifications** lists them, op
 
 **New slot → Publish many slots at once** (or **Many slots** on the calendar) creates every chosen weekday between two dates at every chosen start time — e.g. Mon/Wed/Fri at 08:00 and 14:00 for two weeks = 12 slots. A live counter shows how many slots will be created. Times in the past or overlapping an existing lesson are skipped (and reported) instead of failing the batch. Limits: 8 weeks and 200 slots per batch.
 
+### Activity log (audit trail)
+
+Admins open **Activity log** to see who did what and when, with the IP address: sign-ins, sign-outs and **failed sign-in attempts** (web and API), sign-ups, every lesson step (published, edited, deleted, booked, confirmed, declined, rescheduled, cancelled, completed, expired), payments, reviews and account changes (created, updated, deactivated, reactivated, deleted). Filter by type, person, date or text, export to CSV, and see each user's recent activity on their profile. A warning appears after 5+ failed sign-ins in a day.
+
+Only field *names* are logged for account updates — never passwords or other values. Writing the log can never break the action itself. Entries older than 180 days are deleted daily by `php artisan activity:prune` (`--days=` to change).
+
 ### Payments & receipts
 
 * The lesson's instructor or the office clicks **Record payment** on a booked lesson (cash, mobile money, card or bank transfer, optional reference). A mistaken entry can be undone with **Mark unpaid**.
@@ -167,6 +173,7 @@ CSV files start with a UTF-8 BOM so Excel shows accents correctly, and cells tha
 |---------|----------|--------------|
 | `php artisan lessons:send-reminders` | hourly | Notifies the student **and** the instructor about each confirmed lesson starting within 24 h (`--hours=` to change). Each lesson is reminded only once. |
 | `php artisan lessons:expire-requests` | every 15 min | Booking requests the instructor never answered are closed once the lesson time has passed, and the student is told. |
+| `php artisan activity:prune` | daily 03:00 | Deletes activity log entries older than 180 days. |
 
 Run the scheduler locally with:
 

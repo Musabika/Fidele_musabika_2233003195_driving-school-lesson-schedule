@@ -13,6 +13,7 @@ use App\Notifications\LessonConfirmed;
 use App\Notifications\LessonDeclined;
 use App\Notifications\LessonRequested;
 use App\Notifications\LessonRescheduled;
+use App\Support\Activity;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
@@ -43,7 +44,7 @@ class LessonService
         $duration = (int) $data['duration_minutes'];
         $repeat = (int) ($data['repeat_weeks'] ?? 0);
 
-        return DB::transaction(function () use ($instructor, $data, $start, $duration, $repeat) {
+        $slots = DB::transaction(function () use ($instructor, $data, $start, $duration, $repeat) {
             $created = collect();
 
             for ($week = 0; $week <= $repeat; $week++) {
@@ -64,6 +65,13 @@ class LessonService
 
             return $created;
         });
+
+        Activity::log('lesson.published', $slots->count() === 1
+            ? "{$instructor->name} published ".Activity::lessonLabel($slots->first())
+            : "{$instructor->name} published {$slots->count()} weekly slots from ".$slots->first()->starts_at->format('D d M H:i'),
+            $slots->first(), ['count' => $slots->count()], $instructor);
+
+        return $slots;
     }
 
     /**
@@ -89,7 +97,7 @@ class LessonService
             throw new SchedulingException('That would create '.$candidates->count().' slots. Please choose at most '.BulkLessonRequest::MAX_SLOTS.' at a time.');
         }
 
-        return DB::transaction(function () use ($instructor, $data, $candidates, $duration) {
+        $result = DB::transaction(function () use ($instructor, $data, $candidates, $duration) {
             $created = collect();
             $skipped = [];
 
@@ -116,6 +124,11 @@ class LessonService
 
             return ['created' => $created, 'skipped' => $skipped];
         });
+
+        Activity::log('lesson.published', "{$instructor->name} published {$result['created']->count()} slots in bulk ({$data['from']} to {$data['to']})",
+            $result['created']->first(), ['count' => $result['created']->count(), 'skipped' => count($result['skipped'])], $instructor);
+
+        return $result;
     }
 
     public function updateSlot(Lesson $lesson, array $data): Lesson
@@ -134,7 +147,18 @@ class LessonService
             'price' => $data['price'] ?? 0,
         ]);
 
+        Activity::log('lesson.updated', "{$lesson->instructor->name} edited the slot ".Activity::lessonLabel($lesson), $lesson);
+
         return $lesson;
+    }
+
+    /** Delete an open slot (policy ensures nobody booked it). */
+    public function deleteSlot(Lesson $lesson): void
+    {
+        $label = Activity::lessonLabel($lesson);
+        $lesson->delete();
+
+        Activity::log('lesson.deleted', "{$lesson->instructor->name} deleted the open slot {$label}", properties: ['lesson_id' => $lesson->id]);
     }
 
     /**
@@ -172,6 +196,7 @@ class LessonService
 
         // Notify only once the booking is safely committed.
         $booked->instructor->notify(new LessonRequested($booked, $student));
+        Activity::log('lesson.booked', "{$student->name} requested ".Activity::lessonLabel($booked)." with {$booked->instructor->name}", $booked, actor: $student);
 
         return $booked;
     }
@@ -225,6 +250,7 @@ class LessonService
         });
 
         $moved->instructor->notify(new LessonRescheduled($moved, $student, $previousTime));
+        Activity::log('lesson.rescheduled', "{$student->name} moved a lesson from {$previousTime} to ".$moved->starts_at->format('D d M H:i'), $moved, ['from_lesson_id' => $from->id], $student);
 
         return $moved;
     }
@@ -237,6 +263,7 @@ class LessonService
         ])->save();
 
         $lesson->student?->notify(new LessonConfirmed($lesson, $lesson->instructor));
+        Activity::log('lesson.confirmed', "{$lesson->instructor->name} confirmed ".Activity::lessonLabel($lesson)." for {$lesson->student?->name}", $lesson);
 
         return $lesson;
     }
@@ -250,6 +277,7 @@ class LessonService
         $this->releaseSlot($lesson);
 
         $student?->notify(new LessonDeclined($snapshot, $lesson->instructor));
+        Activity::log('lesson.declined', "{$lesson->instructor->name} declined {$student?->name}'s request for ".Activity::lessonLabel($snapshot), $lesson);
 
         return $lesson;
     }
@@ -264,6 +292,7 @@ class LessonService
             // The student gives the slot back; the instructor keeps it published.
             $this->releaseSlot($lesson);
             $instructor->notify(new LessonCancelled($snapshot, $by, $reason));
+            Activity::log('lesson.cancelled', "{$by->name} cancelled their booking for ".Activity::lessonLabel($snapshot), $lesson, array_filter(['reason' => $reason]), $by);
 
             return $lesson;
         }
@@ -280,6 +309,7 @@ class LessonService
         collect([$student, $instructor])
             ->filter(fn (?User $u) => $u && ! $u->is($by))
             ->each(fn (User $u) => $u->notify(new LessonCancelled($lesson, $by, $reason)));
+        Activity::log('lesson.cancelled', "{$by->name} cancelled ".Activity::lessonLabel($lesson), $lesson, array_filter(['reason' => $reason]), $by);
 
         return $lesson;
     }
@@ -294,6 +324,7 @@ class LessonService
         ])->save();
 
         $lesson->student?->notify(new LessonCompleted($lesson, $lesson->instructor));
+        Activity::log('lesson.completed', "{$lesson->instructor->name} completed ".Activity::lessonLabel($lesson)." with {$lesson->student?->name}", $lesson, array_filter(['rating' => $rating]));
 
         return $lesson;
     }

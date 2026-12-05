@@ -14,3 +14,4 @@ Artisan::command('inspire', function () {
 */
 Schedule::command('lessons:send-reminders')->hourly()->withoutOverlapping();
 Schedule::command('lessons:expire-requests')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('activity:prune')->dailyAt('03:00');

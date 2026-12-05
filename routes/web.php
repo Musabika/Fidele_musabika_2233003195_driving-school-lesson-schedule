@@ -104,6 +104,8 @@ Route::middleware('auth')->group(function () {
         Route::get('dashboard', Admin\DashboardController::class)->name('dashboard');
         Route::get('export/lessons.csv', [Admin\LessonController::class, 'export'])->name('lessons.export');
         Route::get('export/users.csv', [Admin\UserController::class, 'export'])->name('users.export');
+        Route::get('activity', [Admin\ActivityController::class, 'index'])->name('activity.index');
+        Route::get('export/activity.csv', [Admin\ActivityController::class, 'export'])->name('activity.export');
 
         Route::resource('users', Admin\UserController::class);
         Route::patch('users/{user}/toggle-active', [Admin\UserController::class, 'toggleActive'])->name('users.toggle-active');

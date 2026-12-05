@@ -6,6 +6,7 @@ use App\Models\Lesson;
 use App\Models\Review;
 use App\Models\User;
 use App\Notifications\ReviewReceived;
+use App\Support\Activity;
 
 class ReviewService
 {
@@ -24,6 +25,10 @@ class ReviewService
         if ($isNew) {
             $lesson->instructor->notify(new ReviewReceived($lesson, $lesson->student));
         }
+
+        Activity::log('review.'.($isNew ? 'created' : 'updated'),
+            "{$lesson->student?->name} ".($isNew ? 'rated' : 'updated their rating of')." {$lesson->instructor->name} {$rating}/5",
+            $lesson, ['rating' => $rating], $lesson->student);
 
         return $review;
     }

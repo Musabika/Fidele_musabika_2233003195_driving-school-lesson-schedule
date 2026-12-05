@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\LessonStatus;
 use App\Models\Lesson;
 use App\Notifications\LessonRequestExpired;
+use App\Support\Activity;
 use Illuminate\Console\Command;
 
 /**
@@ -34,6 +35,7 @@ class ExpireStaleRequests extends Command
             ])->save();
 
             $lesson->student?->notify(new LessonRequestExpired($lesson, $lesson->instructor));
+            Activity::log('lesson.expired', "{$lesson->student?->name}'s unanswered request for ".Activity::lessonLabel($lesson).' expired', $lesson, actor: null);
         }
 
         $this->components->info("Expired {$lessons->count()} unanswered ".str('request')->plural($lessons->count()).'.');

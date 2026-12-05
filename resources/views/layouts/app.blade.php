@@ -32,6 +32,9 @@
                 <a href="{{ route('admin.lessons.index') }}" @class(['active' => request()->routeIs('admin.lessons.*')])>
                     <x-icon name="list" /> All lessons
                 </a>
+                <a href="{{ route('admin.activity.index') }}" @class(['active' => request()->routeIs('admin.activity.*')])>
+                    <x-icon name="shield" /> Activity log
+                </a>
             @elseif($user->isInstructor())
                 <a href="{{ route('instructor.dashboard') }}" @class(['active' => request()->routeIs('instructor.dashboard')])>
                     <x-icon name="dashboard" /> Dashboard

@@ -6,7 +6,9 @@ use App\Enums\LessonStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveUserRequest;
+use App\Models\ActivityLog;
 use App\Models\User;
+use App\Support\Activity;
 use App\Support\CsvExport;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -92,6 +94,8 @@ class UserController extends Controller
         $user->email_verified_at = now();
         $user->save();
 
+        Activity::log('user.created', $request->user()->name." created the {$user->role->value} account of {$user->name}", $user);
+
         return redirect()->route('admin.users.show', $user)->with('success', "{$user->role->label()} account for {$user->name} created.");
     }
 
@@ -107,6 +111,13 @@ class UserController extends Controller
 
         return view('admin.users.show', [
             'user' => $user,
+            // What this person did, plus what was done to their account.
+            'activity' => ActivityLog::query()
+                ->where(fn ($q) => $q->where('user_id', $user->id)
+                    ->orWhere(fn ($q) => $q->where('subject_type', $user->getMorphClass())->where('subject_id', $user->id)))
+                ->with(['user', 'subject'])
+                ->latest('created_at')->orderByDesc('id')
+                ->take(8)->get(),
             'lessons' => $lessons,
             'stats' => [
                 'completed' => (clone $base)->status(LessonStatus::Completed)->count(),
@@ -148,7 +159,13 @@ class UserController extends Controller
             $user->password = $data['password'];
         }
 
+        // Field names only — never the values (passwords, personal data).
+        $changed = array_keys($user->getDirty());
         $user->save();
+
+        if ($changed) {
+            Activity::log('user.updated', $request->user()->name." updated {$user->name}'s account (".implode(', ', $changed).')', $user, ['fields' => $changed]);
+        }
 
         return redirect()->route('admin.users.show', $user)->with('success', 'Account updated.');
     }
@@ -164,6 +181,9 @@ class UserController extends Controller
             $user->tokens()->delete(); // sign the user out of every API client
         }
 
+        Activity::log($user->is_active ? 'user.activated' : 'user.deactivated',
+            auth()->user()->name.' '.($user->is_active ? 'reactivated' : 'deactivated')." {$user->name}'s account", $user);
+
         return back()->with('success', $user->is_active
             ? "{$user->name} can log in again."
             : "{$user->name} has been deactivated and can no longer log in.");
@@ -176,6 +196,8 @@ class UserController extends Controller
         $name = $user->name;
         $user->tokens()->delete();
         $user->delete();
+
+        Activity::log('user.deleted', auth()->user()->name." deleted the {$user->role->value} account of {$name}", properties: ['email' => $user->email]);
 
         return redirect()->route('admin.users.index')->with('success', "{$name}'s account was deleted.");
     }
