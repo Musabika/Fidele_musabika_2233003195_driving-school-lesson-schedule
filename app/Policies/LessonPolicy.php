@@ -117,6 +117,20 @@ class LessonPolicy
             : Response::deny('Lessons can only be cancelled at least '.Lesson::STUDENT_CANCELLATION_HOURS.' hours in advance. Please contact your instructor.');
     }
 
+    /** A student may move a booking under the same rules as cancelling it (≥ 24 h before). */
+    public function reschedule(User $user, Lesson $lesson): Response
+    {
+        if (! $user->isStudent()) {
+            return Response::deny('Only the student who booked a lesson can reschedule it.');
+        }
+
+        $canCancel = $this->cancel($user, $lesson);
+
+        return $canCancel->allowed()
+            ? Response::allow()
+            : Response::deny(str_replace('cancelled', 'rescheduled', (string) $canCancel->message()))->withStatus($canCancel->status());
+    }
+
     /** Only the student who took a completed lesson may review its instructor. */
     public function review(User $user, Lesson $lesson): Response
     {

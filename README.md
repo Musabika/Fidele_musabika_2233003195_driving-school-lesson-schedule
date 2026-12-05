@@ -129,6 +129,10 @@ The bell in the sidebar shows the unread count; **Notifications** lists them, op
 
 **New slot → Publish many slots at once** (or **Many slots** on the calendar) creates every chosen weekday between two dates at every chosen start time — e.g. Mon/Wed/Fri at 08:00 and 14:00 for two weeks = 12 slots. A live counter shows how many slots will be created. Times in the past or overlapping an existing lesson are skipped (and reported) instead of failing the batch. Limits: 8 weeks and 200 slots per batch.
 
+### Rescheduling
+
+A student can move a booking to another open slot of the **same instructor** (same 24-hour rule as cancelling) via **Reschedule** on the lesson page. Slots that clash with the student's other bookings are hidden. The move runs in one locked transaction — the old slot is released only if the new one is successfully booked — and the new booking returns to *pending* so the instructor confirms the new time (they get a notification). API: `POST /api/v1/lessons/{id}/reschedule` with `slot_id`.
+
 ### Instructor reviews
 
 After a lesson is completed, the student can rate the instructor (1–5 stars) and leave a comment — one review per lesson, editable later. The student dashboard reminds them about their latest unreviewed lesson.

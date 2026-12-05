@@ -117,6 +117,17 @@ class LessonController extends Controller
         );
     }
 
+    /** POST /api/v1/lessons/{lesson}/reschedule {slot_id} — move my booking to another slot of the same instructor. */
+    public function reschedule(Request $request, Lesson $lesson): LessonResource
+    {
+        Gate::authorize('reschedule', $lesson);
+        $data = $request->validate(['slot_id' => ['required', 'integer', 'exists:lessons,id']]);
+
+        $moved = $this->lessons->reschedule($lesson, Lesson::findOrFail($data['slot_id']), $request->user());
+
+        return new LessonResource($moved->load('instructor'));
+    }
+
     /** POST /api/v1/lessons/{lesson}/review — student rates the instructor (create or update). */
     public function review(ReviewLessonRequest $request, Lesson $lesson, ReviewService $reviews): LessonResource
     {

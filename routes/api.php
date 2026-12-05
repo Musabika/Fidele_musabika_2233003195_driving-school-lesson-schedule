@@ -44,6 +44,7 @@ Route::prefix('v1')->name('api.')->group(function () {
         Route::middleware('role:student')->group(function () {
             Route::post('lessons/{lesson}/book', [LessonController::class, 'book'])->name('lessons.book');
             Route::post('lessons/{lesson}/review', [LessonController::class, 'review'])->name('lessons.review');
+            Route::post('lessons/{lesson}/reschedule', [LessonController::class, 'reschedule'])->name('lessons.reschedule');
         });
     });
 });

@@ -12,6 +12,7 @@ use App\Notifications\LessonCompleted;
 use App\Notifications\LessonConfirmed;
 use App\Notifications\LessonDeclined;
 use App\Notifications\LessonRequested;
+use App\Notifications\LessonRescheduled;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
@@ -173,6 +174,58 @@ class LessonService
         $booked->instructor->notify(new LessonRequested($booked, $student));
 
         return $booked;
+    }
+
+    /**
+     * Move a student's booking to another open slot of the same instructor.
+     * Both rows are locked, so the new slot cannot be taken in between and
+     * the student never ends up with zero or two bookings. The new booking
+     * goes back to "pending" so the instructor confirms the new time.
+     */
+    public function reschedule(Lesson $from, Lesson $to, User $student): Lesson
+    {
+        $previousTime = $from->starts_at->format('D d M').' at '.$from->starts_at->format('H:i');
+
+        $moved = DB::transaction(function () use ($from, $to, $student) {
+            // Lock in id order so two concurrent moves cannot deadlock.
+            $locked = Lesson::query()->whereKey([$from->id, $to->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $old = $locked[$from->id];
+            $new = $locked[$to->id];
+
+            if ($new->instructor_id !== $old->instructor_id) {
+                throw new SchedulingException('You can only move a lesson to another slot of the same instructor.');
+            }
+
+            if (! $new->isBookable()) {
+                throw new SchedulingException('Sorry, that slot is no longer available.');
+            }
+
+            $clash = $student->bookedLessons()
+                ->status(LessonStatus::active())
+                ->whereKeyNot($old->id)
+                ->overlapping($new->starts_at, $new->ends_at)
+                ->exists();
+
+            if ($clash) {
+                throw new SchedulingException('You already have another lesson booked at that time.');
+            }
+
+            $notes = $old->student_notes;
+            $this->releaseSlot($old);
+
+            $new->forceFill([
+                'student_id' => $student->id,
+                'status' => LessonStatus::Pending,
+                'student_notes' => $notes,
+                'booked_at' => now(),
+            ])->save();
+
+            return $new;
+        });
+
+        $moved->instructor->notify(new LessonRescheduled($moved, $student, $previousTime));
+
+        return $moved;
     }
 
     public function confirm(Lesson $lesson): Lesson

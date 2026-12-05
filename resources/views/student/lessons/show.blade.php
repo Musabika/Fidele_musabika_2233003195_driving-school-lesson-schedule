@@ -13,6 +13,9 @@
     @if($mine && in_array($status, \App\Enums\LessonStatus::active(), true))
         <a href="{{ route('calendar.lesson', $lesson) }}" class="btn btn-ghost"><x-icon name="download" :size="17" /> Add to calendar</a>
     @endif
+    @can('reschedule', $lesson)
+        <a href="{{ route('student.lessons.reschedule', $lesson) }}" class="btn btn-ghost"><x-icon name="repeat" :size="17" /> Reschedule</a>
+    @endcan
     @can('cancel', $lesson)
         <button type="button" class="btn btn-soft-pink" data-open="cancel-booking"><x-icon name="x-circle" :size="17" /> Cancel booking</button>
     @endcan

@@ -86,6 +86,8 @@ Route::middleware('auth')->group(function () {
         Route::get('lessons/{lesson}', [Student\LessonController::class, 'show'])->name('lessons.show');
         Route::patch('lessons/{lesson}/cancel', [Student\LessonController::class, 'cancel'])->name('lessons.cancel');
         Route::post('lessons/{lesson}/review', [Student\ReviewController::class, 'store'])->name('lessons.review');
+        Route::get('lessons/{lesson}/reschedule', [Student\RescheduleController::class, 'create'])->name('lessons.reschedule');
+        Route::post('lessons/{lesson}/reschedule/{slot}', [Student\RescheduleController::class, 'store'])->name('lessons.reschedule.store');
 
         Route::get('instructors/{instructor}', [Student\InstructorController::class, 'show'])->name('instructors.show');
     });
