@@ -9,6 +9,7 @@
         <a href="{{ route('instructor.calendar') }}" class="btn btn-ghost btn-sm">Today</a>
         <a href="{{ route('instructor.calendar', ['week' => $next]) }}" class="icon-btn" aria-label="Next week"><x-icon name="chevron-right" /></a>
     </div>
+    <a href="{{ route('instructor.lessons.bulk') }}" class="btn btn-ghost"><x-icon name="repeat" :size="18" /> Many slots</a>
     <a href="{{ route('instructor.lessons.create') }}" class="btn btn-primary"><x-icon name="plus" :size="18" /> New slot</a>
 @endsection
 

@@ -40,10 +40,10 @@
                 <a href="{{ route('instructor.calendar') }}" @class(['active' => request()->routeIs('instructor.calendar')])>
                     <x-icon name="calendar" /> Calendar
                 </a>
-                <a href="{{ route('instructor.lessons.index') }}" @class(['active' => request()->routeIs('instructor.lessons.*') && ! request()->routeIs('instructor.lessons.create')])>
+                <a href="{{ route('instructor.lessons.index') }}" @class(['active' => request()->routeIs('instructor.lessons.*') && ! request()->routeIs('instructor.lessons.create', 'instructor.lessons.bulk')])>
                     <x-icon name="list" /> All lessons
                 </a>
-                <a href="{{ route('instructor.lessons.create') }}" @class(['active' => request()->routeIs('instructor.lessons.create')])>
+                <a href="{{ route('instructor.lessons.create') }}" @class(['active' => request()->routeIs('instructor.lessons.create', 'instructor.lessons.bulk')])>
                     <x-icon name="calendar-plus" /> New slot
                 </a>
                 <a href="{{ route('instructor.students.index') }}" @class(['active' => request()->routeIs('instructor.students.*')])>

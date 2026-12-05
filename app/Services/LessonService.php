@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\LessonStatus;
 use App\Exceptions\SchedulingException;
+use App\Http\Requests\Lesson\BulkLessonRequest;
 use App\Models\Lesson;
 use App\Models\User;
 use App\Notifications\LessonCancelled;
@@ -13,6 +14,7 @@ use App\Notifications\LessonDeclined;
 use App\Notifications\LessonRequested;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Carbon\CarbonPeriod;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -60,6 +62,58 @@ class LessonService
             }
 
             return $created;
+        });
+    }
+
+    /**
+     * Publish many slots at once: every chosen weekday between two dates,
+     * at every chosen start time. Times that are in the past or overlap an
+     * existing lesson (or another slot of the same batch) are skipped
+     * instead of failing the whole batch.
+     *
+     * @param  array{type:string, from:string, to:string, weekdays:list<int|string>, times:list<string>, duration_minutes:int, location:string, vehicle?:string|null, price?:numeric|null}  $data
+     * @return array{created: Collection<int, Lesson>, skipped: list<string>}
+     */
+    public function createBulk(User $instructor, array $data): array
+    {
+        $weekdays = array_map('intval', $data['weekdays']);
+        $times = collect($data['times'])->unique()->sort()->values();
+        $duration = (int) $data['duration_minutes'];
+
+        $candidates = collect(CarbonPeriod::create(Carbon::parse($data['from'])->startOfDay(), Carbon::parse($data['to'])->startOfDay()))
+            ->filter(fn (Carbon $day) => in_array($day->isoWeekday(), $weekdays, true))
+            ->flatMap(fn (Carbon $day) => $times->map(fn (string $time) => $day->copy()->setTimeFromTimeString($time)));
+
+        if ($candidates->count() > BulkLessonRequest::MAX_SLOTS) {
+            throw new SchedulingException('That would create '.$candidates->count().' slots. Please choose at most '.BulkLessonRequest::MAX_SLOTS.' at a time.');
+        }
+
+        return DB::transaction(function () use ($instructor, $data, $candidates, $duration) {
+            $created = collect();
+            $skipped = [];
+
+            foreach ($candidates as $start) {
+                $end = $start->copy()->addMinutes($duration);
+
+                try {
+                    $this->ensureInstructorIsFree($instructor, $start, $end);
+                } catch (SchedulingException) {
+                    $skipped[] = $start->format('D d M H:i');
+
+                    continue;
+                }
+
+                $created->push($instructor->teachingLessons()->create([
+                    'type' => $data['type'],
+                    'starts_at' => $start,
+                    'ends_at' => $end,
+                    'location' => $data['location'],
+                    'vehicle' => $data['vehicle'] ?? null,
+                    'price' => $data['price'] ?? 0,
+                ]));
+            }
+
+            return ['created' => $created, 'skipped' => $skipped];
         });
     }
 

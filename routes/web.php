@@ -59,6 +59,8 @@ Route::middleware('auth')->group(function () {
         Route::get('dashboard', Instructor\DashboardController::class)->name('dashboard');
         Route::get('calendar', Instructor\CalendarController::class)->name('calendar');
         Route::get('export/lessons.csv', [Instructor\LessonController::class, 'export'])->name('lessons.export');
+        Route::get('slots/bulk', [Instructor\BulkLessonController::class, 'create'])->name('lessons.bulk');
+        Route::post('slots/bulk', [Instructor\BulkLessonController::class, 'store'])->name('lessons.bulk.store');
 
         Route::resource('lessons', Instructor\LessonController::class);
         Route::controller(Instructor\LessonController::class)->prefix('lessons/{lesson}')->name('lessons.')->group(function () {

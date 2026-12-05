@@ -125,6 +125,10 @@ Every step of the lesson lifecycle notifies the people involved (stored with Lar
 
 The bell in the sidebar shows the unread count; **Notifications** lists them, opens the related lesson and marks them read.
 
+### Publishing many slots at once
+
+**New slot → Publish many slots at once** (or **Many slots** on the calendar) creates every chosen weekday between two dates at every chosen start time — e.g. Mon/Wed/Fri at 08:00 and 14:00 for two weeks = 12 slots. A live counter shows how many slots will be created. Times in the past or overlapping an existing lesson are skipped (and reported) instead of failing the batch. Limits: 8 weeks and 200 slots per batch.
+
 ### Instructor reviews
 
 After a lesson is completed, the student can rate the instructor (1–5 stars) and leave a comment — one review per lesson, editable later. The student dashboard reminds them about their latest unreviewed lesson.

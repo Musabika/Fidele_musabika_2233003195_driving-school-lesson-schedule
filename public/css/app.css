@@ -577,6 +577,15 @@ details.data-table th, details.data-table td { padding: .3rem .5rem; text-align:
 
 tr.is-inactive td { opacity: .62; }
 
+/* Bulk slot time picker */
+.time-grid { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+.time-chip { position: relative; margin: 0 !important; cursor: pointer; }
+.time-chip input { position: absolute; opacity: 0; }
+.time-chip span { display: block; text-align: center; padding: .55rem .3rem; border-radius: 13px; font-weight: 800; font-size: .85rem; color: var(--ink-2); background: var(--surface); box-shadow: var(--clay-sm); transition: transform .1s; }
+.time-chip:hover span { transform: translateY(-1px); }
+.time-chip input:checked + span { background: var(--violet); color: #fff; box-shadow: var(--clay-color), 0 8px 14px -8px rgba(123,108,255,.8); }
+.time-chip input:focus-visible + span { outline: 3px solid rgba(123,108,255,.45); }
+
 /* Reviews */
 .review-summary { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; }
 .review-score { display: grid; justify-items: center; gap: .25rem; min-width: 120px; padding: 1rem; border-radius: var(--r-md); background: var(--lemon-soft); box-shadow: var(--clay-sm); }

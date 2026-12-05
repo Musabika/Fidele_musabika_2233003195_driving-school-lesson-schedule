@@ -84,6 +84,9 @@
                 <div class="stack-sm mt-2">
                     <button type="submit" class="btn btn-primary btn-lg btn-block"><x-icon name="check" :size="18" :stroke="3" /> {{ $editing ? 'Save changes' : 'Publish slot' }}</button>
                     <a href="{{ $editing ? route('instructor.lessons.show', $lesson) : route('instructor.lessons.index') }}" class="btn btn-ghost btn-block">Cancel</a>
+                    @unless($editing)
+                        <a href="{{ route('instructor.lessons.bulk') }}" class="small bold" style="text-align:center"><x-icon name="repeat" :size="14" /> Publish many slots at once</a>
+                    @endunless
                 </div>
             </section>
             <section class="card">
