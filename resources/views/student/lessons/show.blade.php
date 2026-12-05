@@ -84,6 +84,25 @@
                     <div class="card-head"><h2>Activity</h2></div>
                     @include('partials.lesson-history')
                 </section>
+
+                @if($status !== \App\Enums\LessonStatus::Cancelled)
+                    <section class="card">
+                        <div class="card-head">
+                            <h2><span class="blob blob-sm tone-mint"><x-icon name="wallet" :size="17" /></span> Payment</h2>
+                            @if($lesson->isPaid())<span class="badge badge-green">Paid</span>@else<span class="badge badge-amber">Unpaid</span>@endif
+                        </div>
+                        <div class="row between">
+                            <span class="text-2 bold">Amount</span>
+                            <span class="price">{{ number_format($lesson->price) }}<small>{{ config('driving.currency') }}</small></span>
+                        </div>
+                        @if($lesson->isPaid())
+                            <p class="small text-2 mt-1">Paid on {{ $lesson->paid_at->format('d M Y') }} by {{ $lesson->payment_method?->label() }}.</p>
+                            <a href="{{ route('payments.receipt', $lesson) }}" class="btn btn-ghost btn-sm mt-1" target="_blank"><x-icon name="book" :size="15" /> View receipt</a>
+                        @else
+                            <p class="small text-2 mt-1">Pay your instructor or the office (cash, mobile money, card or bank transfer). Your receipt appears here once the payment is recorded.</p>
+                        @endif
+                    </section>
+                @endif
             @endif
         </div>
     </div>

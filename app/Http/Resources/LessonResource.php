@@ -23,6 +23,12 @@ class LessonResource extends JsonResource
             'location' => $this->location,
             'vehicle' => $this->vehicle,
             'price' => (float) $this->price,
+            'payment' => $this->student_id ? [
+                'paid' => $this->isPaid(),
+                'paid_at' => $this->paid_at?->toIso8601String(),
+                'method' => $this->payment_method?->value,
+                'receipt_number' => $this->isPaid() ? $this->receiptNumber() : null,
+            ] : null,
             'instructor' => $this->whenLoaded('instructor', fn () => new UserResource($this->instructor)),
             'student' => $this->whenLoaded('student', fn () => $this->student ? new UserResource($this->student) : null),
             'student_notes' => $this->student_notes,

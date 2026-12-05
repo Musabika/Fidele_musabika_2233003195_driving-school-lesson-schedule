@@ -57,6 +57,8 @@
                 <div class="card-head"><h2>Activity</h2></div>
                 @include('partials.lesson-history')
             </section>
+
+            @include('partials.payment-panel')
         </div>
     </div>
 

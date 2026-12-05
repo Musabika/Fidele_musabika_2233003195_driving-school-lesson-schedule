@@ -112,6 +112,10 @@ class LessonPolicy
             return Response::deny('This lesson can no longer be cancelled.');
         }
 
+        if ($lesson->isPaid()) {
+            return Response::deny('This lesson is already paid, so it can no longer be cancelled online. Please contact the driving school office.');
+        }
+
         return $lesson->studentCanStillCancel()
             ? Response::allow()
             : Response::deny('Lessons can only be cancelled at least '.Lesson::STUDENT_CANCELLATION_HOURS.' hours in advance. Please contact your instructor.');
@@ -124,11 +128,40 @@ class LessonPolicy
             return Response::deny('Only the student who booked a lesson can reschedule it.');
         }
 
-        $canCancel = $this->cancel($user, $lesson);
+        if ($lesson->student_id !== $user->id) {
+            return Response::denyAsNotFound();
+        }
 
-        return $canCancel->allowed()
+        if (! in_array($lesson->status, LessonStatus::active(), true)) {
+            return Response::deny('This lesson can no longer be rescheduled.');
+        }
+
+        // Unlike cancelling, a paid lesson may be moved: the payment moves with it.
+        return $lesson->studentCanStillCancel()
             ? Response::allow()
-            : Response::deny(str_replace('cancelled', 'rescheduled', (string) $canCancel->message()))->withStatus($canCancel->status());
+            : Response::deny('Lessons can only be rescheduled at least '.Lesson::STUDENT_CANCELLATION_HOURS.' hours in advance. Please contact your instructor.');
+    }
+
+    /** The lesson's instructor or the office records (or undoes) a payment for a booked lesson. */
+    public function recordPayment(User $user, Lesson $lesson): Response
+    {
+        if (! $user->isAdmin() && ! $this->owns($user, $lesson)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $lesson->student_id && in_array($lesson->status, [LessonStatus::Pending, LessonStatus::Confirmed, LessonStatus::Completed], true)
+            ? Response::allow()
+            : Response::deny('Payments can only be recorded for lessons a student has booked.');
+    }
+
+    /** A student can see the receipt of their own paid lesson. */
+    public function viewReceipt(User $user, Lesson $lesson): Response
+    {
+        if ($lesson->student_id !== $user->id && ! $user->isAdmin() && ! $this->owns($user, $lesson)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $lesson->isPaid() ? Response::allow() : Response::deny('This lesson has not been paid yet.');
     }
 
     /** Only the student who took a completed lesson may review its instructor. */

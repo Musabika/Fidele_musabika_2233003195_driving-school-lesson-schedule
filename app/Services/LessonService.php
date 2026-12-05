@@ -210,14 +210,15 @@ class LessonService
                 throw new SchedulingException('You already have another lesson booked at that time.');
             }
 
-            $notes = $old->student_notes;
+            // Notes and any payment already made move with the booking.
+            $carried = $old->only(['student_notes', 'paid_at', 'payment_method', 'payment_reference', 'payment_recorded_by']);
             $this->releaseSlot($old);
 
             $new->forceFill([
                 'student_id' => $student->id,
                 'status' => LessonStatus::Pending,
-                'student_notes' => $notes,
                 'booked_at' => now(),
+                ...$carried,
             ])->save();
 
             return $new;
@@ -307,6 +308,11 @@ class LessonService
             'student_notes' => null,
             'booked_at' => null,
             'confirmed_at' => null,
+            'reminder_sent_at' => null,
+            'paid_at' => null,
+            'payment_method' => null,
+            'payment_reference' => null,
+            'payment_recorded_by' => null,
         ])->save();
 
         return $lesson;

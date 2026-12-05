@@ -63,6 +63,10 @@
                     <x-icon name="calendar-check" /> My lessons
                     @if($navCounts['upcoming'])<span class="count" title="Upcoming lessons">{{ $navCounts['upcoming'] }}</span>@endif
                 </a>
+                <a href="{{ route('student.payments') }}" @class(['active' => request()->routeIs('student.payments')])>
+                    <x-icon name="wallet" /> Payments
+                    @if($navCounts['unpaid'])<span class="count" title="Unpaid lessons" style="background:var(--peach)">{{ $navCounts['unpaid'] }}</span>@endif
+                </a>
             @endif
         </nav>
 

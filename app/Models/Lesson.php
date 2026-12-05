@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\LessonStatus;
 use App\Enums\LessonType;
+use App\Enums\PaymentMethod;
 use Carbon\CarbonInterface;
 use Database\Factories\LessonFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,7 +49,28 @@ class Lesson extends Model
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
+            'paid_at' => 'datetime',
+            'payment_method' => PaymentMethod::class,
         ];
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->paid_at !== null;
+    }
+
+    /** Booked lessons that still have to be paid (cancelled lessons are never owed). */
+    public function scopeUnpaid(Builder $query): Builder
+    {
+        return $query->whereNull('paid_at')
+            ->whereNotNull('student_id')
+            ->whereIn('status', [LessonStatus::Pending, LessonStatus::Confirmed, LessonStatus::Completed]);
+    }
+
+    /** Receipt number shown on the printable receipt, e.g. R-2026-000042. */
+    public function receiptNumber(): string
+    {
+        return sprintf('R-%s-%06d', ($this->paid_at ?? now())->format('Y'), $this->id);
     }
 
     /* ----------------------------------------------------------------- */
@@ -63,6 +85,11 @@ class Lesson extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(User::class, 'student_id');
+    }
+
+    public function paymentRecorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payment_recorded_by');
     }
 
     public function canceller(): BelongsTo

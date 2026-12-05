@@ -63,7 +63,13 @@ class DatabaseSeeder extends Seeder
                 ->at(now()->subDays($daysAgo)->setTime(9, 0), 60)
                 ->bookedBy($student, LessonStatus::Completed)
                 ->create(['type' => $type]);
-            $lesson->forceFill(['instructor_feedback' => $feedback, 'rating' => $rating, 'completed_at' => $lesson->ends_at])->save();
+            $lesson->forceFill([
+                'instructor_feedback' => $feedback, 'rating' => $rating, 'completed_at' => $lesson->ends_at,
+                // Eric paid his first two lessons; the latest one is still unpaid.
+                'paid_at' => count($ericLessons) < 2 ? $lesson->ends_at : null,
+                'payment_method' => count($ericLessons) < 2 ? ['cash', 'mobile_money'][count($ericLessons)] : null,
+                'payment_recorded_by' => count($ericLessons) < 2 ? $instructor->id : null,
+            ])->save();
             $ericLessons[] = $lesson;
         }
 
@@ -79,7 +85,10 @@ class DatabaseSeeder extends Seeder
                     ->at(now()->subDays($daysAgo)->setTime(14, 0), 60)
                     ->bookedBy($otherStudents->random(), LessonStatus::Completed)
                     ->create();
-                $lesson->forceFill(['instructor_feedback' => 'Good session, keep practising.', 'rating' => 4, 'completed_at' => $lesson->ends_at])->save();
+                $lesson->forceFill([
+                    'instructor_feedback' => 'Good session, keep practising.', 'rating' => 4, 'completed_at' => $lesson->ends_at,
+                    'paid_at' => $lesson->ends_at, 'payment_method' => 'mobile_money', 'payment_recorded_by' => $teacher->id,
+                ])->save();
                 Review::factory()->forLesson($lesson)->create();
             }
         }

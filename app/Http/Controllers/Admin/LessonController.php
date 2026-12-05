@@ -28,7 +28,7 @@ class LessonController extends Controller
 
         return view('admin.lessons.index', [
             'lessons' => $lessons,
-            'filters' => $request->only(['status', 'type', 'instructor_id', 'student_id', 'from', 'to', 'search', 'sort']),
+            'filters' => $request->only(['status', 'type', 'instructor_id', 'student_id', 'from', 'to', 'search', 'sort', 'payment']),
             'statuses' => LessonStatus::options(),
             'types' => LessonType::options(),
             'instructors' => User::instructors()->orderBy('name')->pluck('name', 'id'),
@@ -54,6 +54,8 @@ class LessonController extends Controller
             ->with(['instructor', 'student'])
             ->filter($filters)
             ->when($filters['student_id'] ?? null, fn ($q, $id) => $q->where('student_id', $id))
+            ->when($request->query('payment') === 'unpaid', fn ($q) => $q->unpaid())
+            ->when($request->query('payment') === 'paid', fn ($q) => $q->whereNotNull('paid_at'))
             ->when($request->query('search'), fn ($q, $s) => $q->where(fn ($q) => $q
                 ->where('location', 'like', "%{$s}%")
                 ->orWhereHas('student', fn ($q) => $q->where('name', 'like', "%{$s}%"))

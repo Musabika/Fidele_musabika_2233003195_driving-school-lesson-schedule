@@ -109,6 +109,11 @@
             <div class="clay-inset mt-2" style="padding:.9rem 1rem">
                 <div class="row between"><span class="small text-2 bold">Completed this month</span><strong>{{ $overview['completed_month'] }}</strong></div>
                 <div class="row between mt-1"><span class="small text-2 bold">New accounts this month</span><strong>{{ $overview['new_users_month'] }}</strong></div>
+                <div class="row between mt-1"><span class="small text-2 bold">Collected this month</span><strong>{{ number_format($overview['collected_month']) }} {{ $currency }}</strong></div>
+                <div class="row between mt-1">
+                    <a href="{{ route('admin.lessons.index', ['payment' => 'unpaid']) }}" class="small bold" style="color:var(--peach-deep)">Outstanding ({{ $overview['outstanding_count'] }})</a>
+                    <strong style="color:var(--peach-deep)">{{ number_format($overview['outstanding_amount']) }} {{ $currency }}</strong>
+                </div>
             </div>
         </section>
     </div>

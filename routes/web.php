@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CalendarExportController;
 use App\Http\Controllers\Instructor;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Student;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +47,11 @@ Route::middleware('auth')->group(function () {
         Route::delete('read', 'destroyRead')->name('destroy-read');
         Route::get('{id}', 'open')->whereUuid('id')->name('open');
     });
+
+    // Payments: recorded by the lesson's instructor or the office; receipts for the student.
+    Route::post('lessons/{lesson}/payment', [PaymentController::class, 'store'])->name('payments.store');
+    Route::delete('lessons/{lesson}/payment', [PaymentController::class, 'destroy'])->name('payments.destroy');
+    Route::get('receipts/{lesson}', [PaymentController::class, 'receipt'])->name('payments.receipt');
 
     // Calendar (.ics) downloads and the personal subscription link.
     Route::controller(CalendarExportController::class)->prefix('calendar')->name('calendar.')->group(function () {
@@ -90,6 +96,7 @@ Route::middleware('auth')->group(function () {
         Route::post('lessons/{lesson}/reschedule/{slot}', [Student\RescheduleController::class, 'store'])->name('lessons.reschedule.store');
 
         Route::get('instructors/{instructor}', [Student\InstructorController::class, 'show'])->name('instructors.show');
+        Route::get('payments', [PaymentController::class, 'index'])->name('payments');
     });
 
     /* ---------------- Admin area ---------------- */

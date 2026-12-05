@@ -40,6 +40,14 @@
             </select>
         </div>
         <div class="field">
+            <label for="payment">Payment</label>
+            <select id="payment" name="payment">
+                <option value="">Any</option>
+                <option value="unpaid" @selected(($filters['payment'] ?? '') === 'unpaid')>Unpaid</option>
+                <option value="paid" @selected(($filters['payment'] ?? '') === 'paid')>Paid</option>
+            </select>
+        </div>
+        <div class="field">
             <label for="type">Type</label>
             <select id="type" name="type">
                 <option value="">Any type</option>

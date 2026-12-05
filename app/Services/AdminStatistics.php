@@ -42,6 +42,9 @@ class AdminStatistics
             'revenue_month' => (float) Lesson::status(LessonStatus::Completed)
                 ->whereBetween('starts_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('price'),
             'utilisation' => $slots ? (int) round($booked / $slots * 100) : null, // % of next-14-day slots that are booked
+            'outstanding_amount' => (float) Lesson::unpaid()->sum('price'),
+            'outstanding_count' => Lesson::unpaid()->count(),
+            'collected_month' => (float) Lesson::whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('price'),
         ];
     }
 
