@@ -1,0 +1,53 @@
+# syntax=docker/dockerfile:1
+#
+# Production image for Vercel's Container Runtime (also runs anywhere Docker runs).
+# Laravel is served by FrankenPHP (PHP + Caddy web server in one binary).
+#
+#   docker build -t driveschedule .
+#   docker run -p 8080:80 -e APP_KEY=base64:... -e DATABASE_URL=postgresql://... driveschedule
+
+FROM dunglas/frankenphp:1-php8.4-bookworm
+
+# PHP extensions: Postgres (Neon) and MySQL drivers + what Laravel needs.
+RUN install-php-extensions pdo_pgsql pdo_mysql intl zip bcmath opcache \
+    && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /app
+ENV COMPOSER_ALLOW_SUPERUSER=1
+
+# 1) Dependencies first (cached between builds when composer files don't change)
+COPY composer.json composer.lock* ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader --no-progress
+
+# 2) Application code
+COPY . .
+RUN composer dump-autoload --no-dev --optimize \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && php artisan package:discover --ansi \
+    && php artisan event:cache \
+    && php artisan view:cache
+
+COPY Caddyfile /etc/caddy/Caddyfile
+
+# Production defaults (override any of them in Vercel → Settings → Environment Variables).
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    LOG_LEVEL=info \
+    DB_CONNECTION=pgsql \
+    SESSION_DRIVER=database \
+    SESSION_SECURE_COOKIE=true \
+    CACHE_STORE=database \
+    QUEUE_CONNECTION=sync \
+    MAIL_MAILER=log \
+    BCRYPT_ROUNDS=12
+
+# Run as an unprivileged user that is still allowed to listen on port 80.
+RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
+    && chown -R www-data:www-data /app/storage /app/bootstrap/cache /config/caddy /data/caddy
+USER www-data
+
+EXPOSE 80
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]

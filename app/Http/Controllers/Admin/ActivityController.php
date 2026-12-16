@@ -51,8 +51,8 @@ class ActivityController extends Controller
             ->when($request->query('group'), fn ($q, $g) => $q->where('action', 'like', $g.'.%'))
             ->when($request->query('user_id'), fn ($q, $id) => $q->where('user_id', $id))
             ->when($request->query('search'), fn ($q, $s) => $q->where(fn ($q) => $q
-                ->where('description', 'like', "%{$s}%")
-                ->orWhere('ip_address', 'like', "%{$s}%")))
+                ->whereLike('description', "%{$s}%")
+                ->orWhereLike('ip_address', "%{$s}%")))
             ->when($request->query('from'), fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
             ->when($request->query('to'), fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->latest('created_at')

@@ -63,9 +63,9 @@ class UserController extends Controller
             ->when($request->query('role'), fn ($q, $role) => $q->where('role', $role))
             ->when($request->query('status'), fn ($q, $s) => $q->where('is_active', $s === 'active'))
             ->when($request->query('search'), fn ($q, $s) => $q->where(fn ($q) => $q
-                ->where('name', 'like', "%{$s}%")
-                ->orWhere('email', 'like', "%{$s}%")
-                ->orWhere('phone', 'like', "%{$s}%")))
+                ->whereLike('name', "%{$s}%")
+                ->orWhereLike('email', "%{$s}%")
+                ->orWhereLike('phone', "%{$s}%")))
             ->withCount([
                 'teachingLessons as teaching_count',
                 'bookedLessons as booked_count',

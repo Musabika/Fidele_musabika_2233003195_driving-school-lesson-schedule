@@ -1,0 +1,59 @@
+name: Migrate production database
+
+# Creates / updates the tables in the production (Neon) database.
+#  - Runs automatically after every push to main.
+#  - Can be started by hand from the "Actions" tab, optionally loading the demo data.
+#
+# Needs ONE repository secret:  Settings → Secrets and variables → Actions → New secret
+#   DATABASE_URL = the Neon connection string (copy it from Vercel → Storage → your database → .env.local tab)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Also load the demo accounts and lessons (only on an empty database!)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: production
+      DB_CONNECTION: pgsql
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Check the DATABASE_URL secret
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::warning::DATABASE_URL secret is not set yet - skipping migrations."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+
+      - uses: shivammathur/setup-php@v2
+        if: env.SKIP != '1'
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, intl, zip, bcmath
+          coverage: none
+
+      - name: Install dependencies
+        if: env.SKIP != '1'
+        run: composer install --no-interaction --prefer-dist --no-progress  # dev packages: the demo seeder uses Faker
+
+      - name: Run migrations
+        if: env.SKIP != '1'
+        run: php artisan migrate --force
+
+      - name: Load demo data
+        if: env.SKIP != '1' && github.event_name == 'workflow_dispatch' && inputs.seed
+        run: php artisan db:seed --force

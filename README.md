@@ -261,4 +261,45 @@ Errors: `401` unauthenticated, `403` not allowed (with message), `404` not found
 php artisan test
 ```
 
-51 feature/unit tests cover registration & roles, the instructor workflow, the student booking rules (double-booking, overlaps, 24 h rule, race condition), the admin area (account management, deactivation on web and API, self-lockout protection) and the full API flow. They run against an in-memory SQLite database.
+104 feature/unit tests cover registration & roles, the instructor workflow, the student booking rules (double-booking, overlaps, 24 h rule, race condition), the admin area (account management, deactivation on web and API, self-lockout protection) and the full API flow. They run against an in-memory SQLite database by default and also pass on PostgreSQL (the production database on Vercel).
+
+---
+
+## 7. Deploying to Vercel (free Hobby plan)
+
+The repository contains everything Vercel needs:
+
+| File | Role |
+|---|---|
+| `Dockerfile` | Production image: PHP 8.4 + **FrankenPHP** web server, Composer packages from `composer.lock`, cached views |
+| `Caddyfile` | Web-server config: serves `public/` (CSS/JS) and sends everything else to Laravel |
+| `vercel.json` | Uses Vercel's **Container Runtime**; daily Vercel Cron call to `/api/cron` |
+| `.github/workflows/ci.yml` | Runs the tests on every push |
+| `.github/workflows/migrate.yml` | Creates/updates the production tables after each push to `main` (manual run can load demo data) |
+| `.github/workflows/scheduled-tasks.yml` | Calls `/api/cron` every 15 minutes: expire unanswered requests, send reminders, prune the activity log |
+| `.env.production.example` | The environment variables to set in Vercel |
+
+Vercel has no permanent disk and no cron daemon, so the app uses a hosted **Neon Postgres** database (free, added from inside
+Vercel) and runs its scheduled tasks through the protected `/api/cron` endpoint.
+
+### Step by step
+
+1. **Import** — <https://vercel.com/new> → *Import Git Repository* → choose this repo → **Deploy**.
+   Vercel finds the `Dockerfile` and builds the container. The first deploy may fail or show errors until steps 2–4 are done.
+2. **Database** — Project → **Storage** → *Create Database* → **Neon (Postgres)** → *Free* → connect to the project.
+   Vercel adds `DATABASE_URL` for you.
+3. **Environment variables** — Project → **Settings → Environment Variables** (values: see `.env.production.example`):
+   `APP_KEY` (run `php artisan key:generate --show`), `APP_URL` (your `https://….vercel.app` address), `CRON_SECRET` (long random string).
+4. **GitHub secrets** — repo → **Settings → Secrets and variables → Actions**: `DATABASE_URL` (copy it from Vercel → Storage → your
+   database), `APP_URL` and `CRON_SECRET` (same values as in Vercel).
+5. **Create the tables** — GitHub → **Actions → "Migrate production database" → Run workflow**, tick *Also load the demo accounts* the first time.
+6. **Redeploy** — Vercel → *Deployments* → ⋯ → **Redeploy**, then open your URL and sign in.
+
+From then on every `git push` to `main` runs the tests, migrates the database and redeploys automatically.
+
+> **Security:** the demo accounts use the password `password`. On a public site, change them after testing
+> (or skip the demo data and create a real admin locally against the production database with `php artisan app:create-admin`).
+
+Notes: Vercel's Container Runtime is in beta; the Hobby plan is free for personal, non-commercial projects; after a quiet period the
+first request takes a second or two while an instance wakes up.
+

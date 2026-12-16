@@ -1,0 +1,31 @@
+name: Scheduled tasks
+
+# Vercel has no cron daemon and its free plan allows only one cron run per day,
+# so GitHub calls the app's /api/cron endpoint every 15 minutes instead:
+# expire unanswered requests, send lesson reminders, prune the activity log.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   APP_URL      e.g. https://driveschedule.vercel.app
+#   CRON_SECRET  the same value as the CRON_SECRET environment variable in Vercel
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /api/cron
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::APP_URL or CRON_SECRET secret is not set yet - skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" -H "Accept: application/json" \
+            "${APP_URL%/}/api/cron"

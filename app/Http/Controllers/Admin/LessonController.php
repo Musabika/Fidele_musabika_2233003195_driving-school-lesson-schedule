@@ -57,9 +57,9 @@ class LessonController extends Controller
             ->when($request->query('payment') === 'unpaid', fn ($q) => $q->unpaid())
             ->when($request->query('payment') === 'paid', fn ($q) => $q->whereNotNull('paid_at'))
             ->when($request->query('search'), fn ($q, $s) => $q->where(fn ($q) => $q
-                ->where('location', 'like', "%{$s}%")
-                ->orWhereHas('student', fn ($q) => $q->where('name', 'like', "%{$s}%"))
-                ->orWhereHas('instructor', fn ($q) => $q->where('name', 'like', "%{$s}%"))))
+                ->whereLike('location', "%{$s}%")
+                ->orWhereHas('student', fn ($q) => $q->whereLike('name', "%{$s}%"))
+                ->orWhereHas('instructor', fn ($q) => $q->whereLike('name', "%{$s}%"))))
             ->orderBy('starts_at', $request->query('sort') === 'oldest' ? 'asc' : 'desc')
             ->orderBy('id');
     }

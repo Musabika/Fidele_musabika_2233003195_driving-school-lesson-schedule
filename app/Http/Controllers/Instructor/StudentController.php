@@ -22,7 +22,7 @@ class StudentController extends Controller
                 'bookedLessons as upcoming_count' => fn ($q) => $q->where('instructor_id', $instructorId)->whereIn('status', LessonStatus::active())->where('starts_at', '>', now()),
             ])
             ->withAvg(['bookedLessons as average_rating' => fn ($q) => $q->where('instructor_id', $instructorId)->whereNotNull('rating')], 'rating')
-            ->when($request->query('search'), fn ($q, $s) => $q->where(fn ($q) => $q->where('name', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%")))
+            ->when($request->query('search'), fn ($q, $s) => $q->where(fn ($q) => $q->whereLike('name', "%{$s}%")->orWhereLike('email', "%{$s}%")))
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();

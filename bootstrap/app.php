@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // On Vercel (or behind any proxy / load balancer) trust X-Forwarded-*
+        // so the app knows the visitor uses HTTPS: secure cookies, https asset URLs.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
         ]);

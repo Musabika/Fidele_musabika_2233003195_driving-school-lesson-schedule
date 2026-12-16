@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\LessonController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\CronController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -48,3 +49,9 @@ Route::prefix('v1')->name('api.')->group(function () {
         });
     });
 });
+
+/*
+| Scheduled tasks for hosts without a cron daemon (e.g. Vercel).
+| GET /api/cron with  Authorization: Bearer <CRON_SECRET>
+*/
+Route::get('cron', CronController::class)->middleware('throttle:30,1')->name('cron');
