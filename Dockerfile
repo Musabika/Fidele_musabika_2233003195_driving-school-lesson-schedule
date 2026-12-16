@@ -47,10 +47,9 @@ ENV APP_ENV=production \
     SEED_DEMO_DATA=true \
     BCRYPT_ROUNDS=12
 
-# Run as an unprivileged user that is still allowed to listen on port 80.
-RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
-    && chown -R www-data:www-data /app/storage /app/bootstrap/cache /config/caddy /data/caddy
-USER www-data
+# Note: the server runs as the image's default user. Hosts like Render block
+# binaries with extra file capabilities (setcap), which made FrankenPHP fail
+# with "Operation not permitted", so no capabilities are added here.
 
 EXPOSE 80
 # Migrates the database, loads demo data on an empty database, then starts the server.
