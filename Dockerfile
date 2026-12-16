@@ -47,9 +47,12 @@ ENV APP_ENV=production \
     SEED_DEMO_DATA=true \
     BCRYPT_ROUNDS=12
 
-# Note: the server runs as the image's default user. Hosts like Render block
-# binaries with extra file capabilities (setcap), which made FrankenPHP fail
-# with "Operation not permitted", so no capabilities are added here.
+# The base image gives the frankenphp binary extra file capabilities. Hosts that
+# run containers with "no new privileges" (Render) then refuse to start it
+# ("exec: frankenphp: Operation not permitted"). Copying the binary drops them.
+RUN cp /usr/local/bin/frankenphp /tmp/frankenphp \
+    && mv /tmp/frankenphp /usr/local/bin/frankenphp \
+    && chmod 755 /usr/local/bin/frankenphp
 
 EXPOSE 80
 # Migrates the database, loads demo data on an empty database, then starts the server.
