@@ -272,6 +272,7 @@ The repository contains everything Vercel needs:
 | File | Role |
 |---|---|
 | `Dockerfile` | Production image: PHP 8.4 + **FrankenPHP** web server, Composer packages from `composer.lock`, cached views |
+| `docker/start.sh` | Start-up: runs migrations, loads demo data into an empty database, starts the server |
 | `Caddyfile` | Web-server config: serves `public/` (CSS/JS) and sends everything else to Laravel |
 | `vercel.json` | Uses Vercel's **Container Runtime**; daily Vercel Cron call to `/api/cron` |
 | `.github/workflows/ci.yml` | Runs the tests on every push |
@@ -285,17 +286,19 @@ Vercel) and runs its scheduled tasks through the protected `/api/cron` endpoint.
 ### Step by step
 
 1. **Import** — <https://vercel.com/new> → *Import Git Repository* → choose this repo → **Deploy**.
-   Vercel finds the `Dockerfile` and builds the container. The first deploy may fail or show errors until steps 2–4 are done.
 2. **Database** — Project → **Storage** → *Create Database* → **Neon (Postgres)** → *Free* → connect to the project.
    Vercel adds `DATABASE_URL` for you.
 3. **Environment variables** — Project → **Settings → Environment Variables** (values: see `.env.production.example`):
    `APP_KEY` (run `php artisan key:generate --show`), `APP_URL` (your `https://….vercel.app` address), `CRON_SECRET` (long random string).
-4. **GitHub secrets** — repo → **Settings → Secrets and variables → Actions**: `DATABASE_URL` (copy it from Vercel → Storage → your
-   database), `APP_URL` and `CRON_SECRET` (same values as in Vercel).
-5. **Create the tables** — GitHub → **Actions → "Migrate production database" → Run workflow**, tick *Also load the demo accounts* the first time.
-6. **Redeploy** — Vercel → *Deployments* → ⋯ → **Redeploy**, then open your URL and sign in.
+4. **Redeploy** (or push a commit). On start-up the container runs `docker/start.sh`, which **creates the tables
+   automatically** and, on an empty database, **loads the demo accounts** (set `SEED_DEMO_DATA=false` to skip that).
+5. Open your URL and sign in.
 
-From then on every `git push` to `main` runs the tests, migrates the database and redeploys automatically.
+Optional — GitHub secrets (repo → Settings → Secrets and variables → Actions):
+`APP_URL` + `CRON_SECRET` let the *Scheduled tasks* workflow run reminders every 15 minutes (without them Vercel Cron
+runs the tasks once a day); `DATABASE_URL` lets the *Migrate production database* workflow run migrations from GitHub.
+
+From then on every `git push` to `main` runs the tests and redeploys automatically.
 
 > **Security:** the demo accounts use the password `password`. On a public site, change them after testing
 > (or skip the demo data and create a real admin locally against the production database with `php artisan app:create-admin`).

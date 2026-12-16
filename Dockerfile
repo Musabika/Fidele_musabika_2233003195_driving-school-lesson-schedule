@@ -19,15 +19,17 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 
 # 1) Dependencies first (cached between builds when composer files don't change)
 COPY composer.json composer.lock* ./
-RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader --no-progress
+# Dev packages are included because the demo-data seeder uses Faker.
+RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader --no-progress
 
 # 2) Application code
 COPY . .
-RUN composer dump-autoload --no-dev --optimize \
+RUN composer dump-autoload --optimize \
     && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && php artisan package:discover --ansi \
     && php artisan event:cache \
-    && php artisan view:cache
+    && php artisan view:cache \
+    && sed -i 's/\r$//' docker/start.sh && chmod +x docker/start.sh
 
 COPY Caddyfile /etc/caddy/Caddyfile
 
@@ -42,6 +44,7 @@ ENV APP_ENV=production \
     CACHE_STORE=database \
     QUEUE_CONNECTION=sync \
     MAIL_MAILER=log \
+    SEED_DEMO_DATA=true \
     BCRYPT_ROUNDS=12
 
 # Run as an unprivileged user that is still allowed to listen on port 80.
@@ -50,4 +53,5 @@ RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
 USER www-data
 
 EXPOSE 80
-CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
+# Migrates the database, loads demo data on an empty database, then starts the server.
+CMD ["/app/docker/start.sh"]
